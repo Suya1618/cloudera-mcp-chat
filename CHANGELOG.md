@@ -12,10 +12,6 @@ What changed in the MCP server (`cloudera-mcp`). The web chat (`cloudera-chat`) 
 
 Which changes raise the first number is in "Naming rules and promises" of [mcp/README.md](mcp/README.md).
 
-## Unreleased
-
-- **Offline install bundle**: `mcp/deploy/make-bundle.sh` makes one file that holds the repository and the Python packages for one kind of server, and `mcp/deploy/install-bundle.sh` installs from it without a network. See [Installing without internet access](docs/en/install.md#offline).
-
 ## 2.0.0 (2026-12-25)
 
 ### What to do when upgrading from 1.1
@@ -92,6 +88,7 @@ Make a new `venv` and install with `constraints.txt`. No setting needs changing 
   It is the text of what was one file, `mcp/README.md`, moved; the content is the same. The documents at the top (`README`, `CHANGELOG`, `SECURITY`, `CONTRIBUTING`) are in English, with the Korean in `*.ko.md`.
 - **License**: provided under the Apache License 2.0 (`LICENSE`, `NOTICE`). Both go into the installed package as well.
   Building from the source needs setuptools 77 or later (pip fetches it by itself).
+- **Offline install bundle**: `mcp/deploy/make-bundle.sh` makes one file that holds the repository and the Python packages for one kind of server, and `mcp/deploy/install-bundle.sh` installs from it without a network. See [Installing without internet access](docs/en/install.md#offline).
 
 ### MCP server: fixed
 

@@ -12,10 +12,6 @@ MCP 서버(`cloudera-mcp`)의 바뀐 내용입니다. 웹 채팅(`cloudera-chat`
 
 무엇을 바꾸면 앞자리를 올리는지는 [mcp/README.ko.md](mcp/README.ko.md)의 "이름 규칙과 약속"에 있습니다.
 
-## 다음 버전
-
-- **오프라인 설치 묶음**: `mcp/deploy/make-bundle.sh`가 저장소와 한 종류의 서버에 맞는 Python 패키지를 파일 하나로 만들고, `mcp/deploy/install-bundle.sh`가 네트워크 없이 그것으로 설치합니다. [인터넷이 안 되는 서버에 설치](docs/ko/install.md#offline)를 보세요.
-
 ## 2.0.0 (2026-12-25)
 
 ### 1.1에서 올릴 때 할 일
@@ -92,6 +88,7 @@ MCP 서버(`cloudera-mcp`)의 바뀐 내용입니다. 웹 채팅(`cloudera-chat`
   한 파일이던 `mcp/README.md`의 글을 옮긴 것이고, 내용은 같습니다. 맨 위의 문서(`README`, `CHANGELOG`, `SECURITY`, `CONTRIBUTING`)는 영문이고 한국어는 `*.ko.md`입니다.
 - **라이선스**: Apache License 2.0으로 제공합니다(`LICENSE`, `NOTICE`). 설치 패키지에도 함께 들어갑니다.
   소스에서 직접 빌드할 때는 setuptools 77 이상이 필요합니다(pip가 알아서 받습니다).
+- **오프라인 설치 묶음**: `mcp/deploy/make-bundle.sh`가 저장소와 한 종류의 서버에 맞는 Python 패키지를 파일 하나로 만들고, `mcp/deploy/install-bundle.sh`가 네트워크 없이 그것으로 설치합니다. [인터넷이 안 되는 서버에 설치](docs/ko/install.md#offline)를 보세요.
 
 ### MCP 서버: 고친 것
 
