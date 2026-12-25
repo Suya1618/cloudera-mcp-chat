@@ -12,9 +12,11 @@ What changed in the MCP server (`cloudera-mcp`). The web chat (`cloudera-chat`) 
 
 Which changes raise the first number is in "Naming rules and promises" of [mcp/README.md](mcp/README.md).
 
-## 2.0.0 (2026-12-25)
+## Unreleased
 
-Not released yet. The version number of the packages is raised at the release.
+- **Offline install bundle**: `mcp/deploy/make-bundle.sh` makes one file that holds the repository and the Python packages for one kind of server, and `mcp/deploy/install-bundle.sh` installs from it without a network. See [Installing without internet access](docs/en/install.md#offline).
+
+## 2.0.0 (2026-12-25)
 
 ### What to do when upgrading from 1.1
 

@@ -61,7 +61,7 @@ Semantic Search needs more preparation. See [Semantic Search](semantic-search.md
 ## Installing
 
 Python 3.11 or later is required. For a cluster with Kerberos the server also runs `kinit`, so it needs the Kerberos client and an `/etc/krb5.conf` that knows the cluster's realm.
-The `kerberos` package is built on the server, with a C compiler and the headers of Kerberos and of the Python you use.
+The `kerberos` package is built on the server, with a C compiler and the headers of Kerberos and of the Python you use (an [offline install bundle](#offline) brings it built).
 
 | System | Packages |
 |---|---|
@@ -86,7 +86,7 @@ On the server, lay the files out as below. The paths in the example file and in 
 
 - An upgrade replaces only `app` and `venv`. `conf` and `secrets` are not touched.
 - Site policy code goes in `conf/mcp/policies/`. Inside `app` it would be deleted by an upgrade.
-- `app` is a copy of this repository: clone it there (`git clone https://github.com/Suya1618/cloudera-mcp-chat.git app`), or unpack an archive of a release. A server without internet access needs the Python packages brought along as wheel files as well.
+- `app` is a copy of this repository: clone it there (`git clone https://github.com/Suya1618/cloudera-mcp-chat.git app`), or unpack an archive of a release. A server without internet access is installed from a bundle that brings the Python packages along: see [Installing without internet access](#offline).
 - Put the keytab in `secrets/` and the certificate bundle at `conf/ca-bundle.pem`.
 - In the example settings file `AUDIT_LOG` and `KRB_CCACHE` are commented out. Until they are set, the audit lines go to the server's log, and the ticket is kept under the home folder of the server's account (`~/.cloudera-mcp/`). Set both to use `log/` and `run/`.
 - Installing the web chat as well adds `conf/chat/` and `data/`.
@@ -102,6 +102,44 @@ venv/bin/cloudera-mcp --env-file conf/mcp/cloudera-mcp.env
 ```
 
 How to write the settings file is in [Settings](configuration.md); the ways to authenticate are in [Authentication](authentication.md).
+
+<a id="offline"></a>
+
+## Installing without internet access
+
+A server that cannot reach the internet is installed from an **offline install bundle**: one file that holds this repository and, as wheel files, every Python package the server needs.
+It is made on a machine that has Docker and internet access, and carried to the server.
+
+**Making the bundle.**
+
+```bash
+git clone https://github.com/Suya1618/cloudera-mcp-chat.git && cd cloudera-mcp-chat
+mcp/deploy/make-bundle.sh                                     # RHEL 8 family, x86_64, Python 3.11
+mcp/deploy/make-bundle.sh --image almalinux:9 --python 3.12   # another system, another Python
+```
+
+- The file is written to `dist/` and named after what it is for, as in `cloudera-mcp-2.0.0-el8-x86_64-py311.tar.gz`. Its checksum is written beside it.
+- A bundle fits one kind of server: the system family, the CPU and the Python version have to match. The script refuses to install on another Python or CPU.
+- The packages are collected inside a container of that system (`--image`). The `kerberos` package is compiled there, so the server needs no compiler and no header packages.
+- A bundle made for the RHEL 8 family also installs on the RHEL 9 family with the same Python (tried on AlmaLinux 8.10 and 9.9).
+- Only images that have `dnf` (the RHEL family) are supported so far.
+- What is not committed does not go into the bundle.
+- `wheels/PACKAGES.txt` in the bundle lists every package inside, with its version and license.
+
+**Installing from it.** The server needs the Python the bundle was made for (`python3.11`) and, for a cluster with Kerberos, `krb5-workstation`. It needs nothing else, and no network.
+
+```bash
+mkdir -p /opt/cloudera-mcp-chat && cd /opt/cloudera-mcp-chat
+tar -xzf cloudera-mcp-2.0.0-el8-x86_64-py311.tar.gz
+mv cloudera-mcp-2.0.0-el8-x86_64-py311 app
+app/mcp/deploy/install-bundle.sh
+```
+
+- The script checks every file against the checksums packed with it, makes `venv`, installs the packages from `app/wheels`, and makes `conf/mcp`, `secrets`, `log` and `run`.
+- If there is no settings file yet, it copies the example to `conf/mcp/cloudera-mcp.env`. A settings file that is there is left as it is.
+- It makes no account and registers no service. Go on with the [connection check](#check) and [running as a service](#service).
+- `--no-kerberos` leaves the `kerberos` package out, for a cluster reached with `BACKEND_AUTH=basic`.
+- To upgrade, stop the service, replace `app` with the newer bundle, and run the script again.
 
 <a id="check"></a>
 
@@ -178,7 +216,7 @@ With LDAP authentication the password travels with every request, so do not open
 
 ## Upgrading
 
-Stop the service, replace `app` with the new code, make `venv` again with the two `venv` lines of "Installing", run `--check`, and start the service. Leave `conf` and `secrets` as they are. What to do for each version is in the [CHANGELOG](../../CHANGELOG.md).
+Stop the service, replace `app` with the new code, make `venv` again with the two `venv` lines of "Installing", run `--check`, and start the service. Leave `conf` and `secrets` as they are. With an offline bundle, replace `app` and run `app/mcp/deploy/install-bundle.sh` again instead. What to do for each version is in the [CHANGELOG](../../CHANGELOG.md).
 
 **Coming from 1.1**: the 8 settings `SMALL_COUNT_*`, `OWN_CUSTOMER_USERS` and `RESULT_*` are no longer read. If one of them is left,
 the server does not start and says which. Move the values into the policy file, then delete them from the settings. The settings and tools

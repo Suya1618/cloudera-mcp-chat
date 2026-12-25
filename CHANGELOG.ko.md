@@ -12,9 +12,11 @@ MCP 서버(`cloudera-mcp`)의 바뀐 내용입니다. 웹 채팅(`cloudera-chat`
 
 무엇을 바꾸면 앞자리를 올리는지는 [mcp/README.ko.md](mcp/README.ko.md)의 "이름 규칙과 약속"에 있습니다.
 
-## 2.0.0 (2026-12-25)
+## 다음 버전
 
-아직 내지 않았습니다. 패키지의 버전 번호는 낼 때 올립니다.
+- **오프라인 설치 묶음**: `mcp/deploy/make-bundle.sh`가 저장소와 한 종류의 서버에 맞는 Python 패키지를 파일 하나로 만들고, `mcp/deploy/install-bundle.sh`가 네트워크 없이 그것으로 설치합니다. [인터넷이 안 되는 서버에 설치](docs/ko/install.md#offline)를 보세요.
+
+## 2.0.0 (2026-12-25)
 
 ### 1.1에서 올릴 때 할 일
 

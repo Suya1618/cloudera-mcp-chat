@@ -58,7 +58,7 @@ cloudera-mcp-chat/
 │   ├── en/           the MCP server's manual and the tool reference, in English
 │   └── ko/           the same pages, in Korean
 ├── mcp/
-│   ├── deploy/       files to copy to a server: example settings, the service file
+│   ├── deploy/       for a server: example settings, the service file, the offline bundle scripts
 │   ├── docgen/       the script that makes documentation from the code, the Korean sentences, the made-up cluster for examples
 │   ├── examples/     examples of a policy file and of site policy code
 │   ├── src/cloudera_mcp/

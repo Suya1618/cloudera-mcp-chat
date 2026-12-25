@@ -61,7 +61,7 @@ Semantic Search를 쓰려면 준비가 더 있습니다. [Semantic Search](seman
 ## 설치
 
 Python 3.11 이상이 필요합니다. Kerberos를 쓰는 클러스터에서는 서버가 `kinit`도 실행하므로, Kerberos 클라이언트와 클러스터의 realm이 적힌 `/etc/krb5.conf`가 있어야 합니다.
-`kerberos` 패키지는 서버에서 빌드됩니다. C 컴파일러와, Kerberos 및 쓰는 Python의 헤더가 필요합니다.
+`kerberos` 패키지는 서버에서 빌드됩니다. C 컴파일러와, Kerberos 및 쓰는 Python의 헤더가 필요합니다([오프라인 설치 묶음](#offline)에는 빌드된 것이 들어 있습니다).
 
 | 시스템 | 패키지 |
 |---|---|
@@ -86,7 +86,7 @@ Kerberos가 없는 클러스터(`BACKEND_AUTH=basic`)에서는 모두 필요 없
 
 - 업그레이드는 `app`과 `venv`만 바꿉니다. `conf`와 `secrets`는 손대지 않습니다.
 - 사이트 전용 정책 코드는 `conf/mcp/policies/`에 둡니다. `app` 안에 두면 업그레이드할 때 지워집니다.
-- `app`은 이 저장소의 사본입니다. 그 자리에 받거나(`git clone https://github.com/Suya1618/cloudera-mcp-chat.git app`) 릴리스 묶음을 풉니다. 인터넷이 안 되는 서버에는 Python 패키지도 휠 파일로 함께 가져가야 합니다.
+- `app`은 이 저장소의 사본입니다. 그 자리에 받거나(`git clone https://github.com/Suya1618/cloudera-mcp-chat.git app`) 릴리스 묶음을 풉니다. 인터넷이 안 되는 서버는 Python 패키지까지 담은 묶음으로 설치합니다. [인터넷이 안 되는 서버에 설치](#offline)를 보세요.
 - keytab은 `secrets/`에, 인증서 묶음은 `conf/ca-bundle.pem`에 둡니다.
 - 예시 설정 파일에서 `AUDIT_LOG`와 `KRB_CCACHE`는 주석으로 되어 있습니다. 설정하기 전에는 감사 줄이 서버 로그로 가고, 티켓은 서버 계정의 홈 폴더 아래(`~/.cloudera-mcp/`)에 놓입니다. `log/`와 `run/`을 쓰려면 둘 다 설정합니다.
 - 웹 채팅을 같이 설치하면 `conf/chat/`과 `data/`가 더 생깁니다.
@@ -102,6 +102,44 @@ venv/bin/cloudera-mcp --env-file conf/mcp/cloudera-mcp.env
 ```
 
 설정 파일을 쓰는 법은 [설정](configuration.md)에, 인증 방식은 [인증](authentication.md)에 있습니다.
+
+<a id="offline"></a>
+
+## 인터넷이 안 되는 서버에 설치
+
+인터넷에 닿지 못하는 서버는 **오프라인 설치 묶음**으로 설치합니다. 이 저장소와, 서버에 필요한 Python 패키지 전부를 휠 파일로 담은 파일 하나입니다.
+Docker와 인터넷이 되는 장비에서 만들어 서버로 가져갑니다.
+
+**묶음 만들기.**
+
+```bash
+git clone https://github.com/Suya1618/cloudera-mcp-chat.git && cd cloudera-mcp-chat
+mcp/deploy/make-bundle.sh                                     # RHEL 8 계열, x86_64, Python 3.11
+mcp/deploy/make-bundle.sh --image almalinux:9 --python 3.12   # 다른 시스템, 다른 Python
+```
+
+- 파일은 `dist/`에 생기고, `cloudera-mcp-2.0.0-el8-x86_64-py311.tar.gz`처럼 무엇을 위한 것인지가 이름에 들어갑니다. 체크섬 파일이 옆에 생깁니다.
+- 묶음 하나는 한 종류의 서버에 맞습니다. 시스템 계열, CPU, Python 버전이 같아야 합니다. Python이나 CPU가 다르면 스크립트가 설치를 거절합니다.
+- 패키지는 그 시스템의 컨테이너(`--image`) 안에서 모읍니다. `kerberos` 패키지를 거기서 컴파일하므로 서버에는 컴파일러와 헤더 패키지가 필요 없습니다.
+- RHEL 8 계열용으로 만든 묶음은 Python이 같으면 RHEL 9 계열에도 설치됩니다(AlmaLinux 8.10과 9.9에서 해 봄).
+- 지금은 `dnf`가 있는 이미지(RHEL 계열)만 됩니다.
+- 기록(commit)하지 않은 것은 묶음에 들어가지 않습니다.
+- 묶음 안의 `wheels/PACKAGES.txt`에 들어 있는 패키지와 버전, 라이선스가 모두 적혀 있습니다.
+
+**묶음으로 설치하기.** 서버에는 묶음을 만든 Python(`python3.11`)과, Kerberos를 쓰는 클러스터라면 `krb5-workstation`이 있어야 합니다. 그 밖에는 필요 없고, 네트워크도 쓰지 않습니다.
+
+```bash
+mkdir -p /opt/cloudera-mcp-chat && cd /opt/cloudera-mcp-chat
+tar -xzf cloudera-mcp-2.0.0-el8-x86_64-py311.tar.gz
+mv cloudera-mcp-2.0.0-el8-x86_64-py311 app
+app/mcp/deploy/install-bundle.sh
+```
+
+- 스크립트는 모든 파일을 함께 담긴 체크섬과 견주고, `venv`를 만들고, `app/wheels`에서 패키지를 설치하고, `conf/mcp`, `secrets`, `log`, `run`을 만듭니다.
+- 설정 파일이 아직 없으면 예시를 `conf/mcp/cloudera-mcp.env`로 복사합니다. 이미 있는 설정 파일은 그대로 둡니다.
+- 계정을 만들거나 서비스를 등록하지는 않습니다. [접속 점검](#check)과 [상시 실행](#service)으로 이어 가세요.
+- `--no-kerberos`는 `kerberos` 패키지를 빼고 설치합니다. `BACKEND_AUTH=basic`으로 붙는 클러스터에 씁니다.
+- 업그레이드는 서비스를 멈추고, `app`을 새 묶음으로 바꾸고, 스크립트를 다시 실행합니다.
 
 <a id="check"></a>
 
@@ -178,7 +216,7 @@ LDAP 방식은 비밀번호가 요청마다 전달되므로 TLS 없이 외부에
 
 ## 업그레이드
 
-서비스를 멈추고, `app`을 새 코드로 바꾸고, "설치"의 `venv` 두 줄로 `venv`를 다시 만들고, `--check`를 돌린 뒤 서비스를 시작합니다. `conf`와 `secrets`는 그대로 둡니다. 버전마다 올릴 때 할 일은 [CHANGELOG](../../CHANGELOG.ko.md)에 있습니다.
+서비스를 멈추고, `app`을 새 코드로 바꾸고, "설치"의 `venv` 두 줄로 `venv`를 다시 만들고, `--check`를 돌린 뒤 서비스를 시작합니다. `conf`와 `secrets`는 그대로 둡니다. 오프라인 묶음이면 그 대신 `app`을 바꾸고 `app/mcp/deploy/install-bundle.sh`를 다시 실행합니다. 버전마다 올릴 때 할 일은 [CHANGELOG](../../CHANGELOG.ko.md)에 있습니다.
 
 **1.1에서 올라올 때**: `SMALL_COUNT_*`, `OWN_CUSTOMER_USERS`, `RESULT_*` 설정 8개는 더 읽지 않습니다. 하나라도 남아 있으면
 서버가 시작하지 않고 어느 설정인지 알려 줍니다. 값을 정책 파일로 옮긴 뒤 설정에서 지우세요. 이름이 바뀐 설정과 도구는
