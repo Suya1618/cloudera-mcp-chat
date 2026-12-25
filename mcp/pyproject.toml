@@ -1,6 +1,6 @@
 [project]
 name = "cloudera-mcp"
-version = "1.1.0"
+version = "2.0.0"
 description = "Multi-user MCP server for Cloudera (Impala, Ranger, Atlas, Semantic Search): every call runs as the user who asked"
 requires-python = ">=3.11"
 readme = "README.md"
