@@ -1,0 +1,17 @@
+[Unit]
+Description=Cloudera MCP server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# Run as a dedicated account that owns /opt/cloudera-mcp-chat/conf, secrets, log and run.
+User=mcpclient
+Group=mcpclient
+ExecStart=/opt/cloudera-mcp-chat/venv/bin/cloudera-mcp --env-file /opt/cloudera-mcp-chat/conf/mcp/cloudera-mcp.env
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

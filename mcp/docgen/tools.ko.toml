@@ -1,0 +1,388 @@
+# The Korean sentences of docs/ko/tools.md. Everything else on that page comes from the code (see tools.py here).
+# A tool, an argument, a result field or a code that the code has and this file has not stops the script, and the other way round.
+
+[page]
+title = "도구 명세"
+other_language = "한국어"
+this_language = "[English](../en/tools.md)"
+count = "서버에는 도구가 {tools}개 있습니다. 모두 읽기만 하고, 쓰는 도구는 없습니다."
+intro = [
+    "모든 도구는 로그인한 사용자의 권한으로 실행됩니다. 결과는 클러스터가 그 사용자에게 보여 주는 만큼입니다. 허용과 거부는 이 서버가 아니라 Ranger가 정합니다.",
+    "설정하지 않은 서비스의 도구는 나오지 않습니다. 도구 하나하나는 `DISABLED_TOOLS`로 끕니다.",
+    "결과는 JSON 객체입니다. 아래 표에 항목이 있습니다.",
+    "오류는 문장으로 옵니다. 이 서버가 호출을 거절하면 `refused[코드]: 문장`으로 끝납니다([안내와 거절 코드](#codes) 참고). 클러스터 서비스가 거절하면 `HTTP 403: ...`처럼 그 서비스의 HTTP 상태로 시작합니다.",
+    "도구마다 접혀 있는 영문 설명은 AI 클라이언트가 도구를 고를 때 읽는 글 그대로입니다.",
+    "도구마다 예시가 있습니다: 호출 한 번의 인자와 돌아온 결과입니다. 가상의 클러스터(데이터베이스 `sales`)에 도구의 코드를 실제로 돌려서 만든 것이라, 항목과 그 안쪽 모양은 서버가 돌려주는 그대로입니다. 값은 지어낸 것입니다.",
+]
+always = "항상"
+set = "`{setting}`을 설정했을 때"
+codes_title = "안내와 거절 코드"
+codes_intro = [
+    "거절은 호출이 실패합니다. 오류 글이 `refused[코드]: 문장`으로 끝나고, 그 앞에 MCP 라이브러리가 붙이는 말(`Error executing tool <도구 이름>: `)이 옵니다.",
+    "안내는 바뀐 결과 안에 들어 있습니다. `notices`에 `{code, text}`가 하나씩 들어가고, `notice`는 그 문장을 하나로 이은 글입니다.",
+    "클라이언트는 코드를 보고 판단합니다. 문장은 요청한 사람에게 보여 주는 용도이고, 그대로 보여 줘도 됩니다.",
+    "`small_count` 코드는 같은 이름의 기본 결과 정책이 내는 것이고, 사이트가 그 정책을 켰을 때만 나옵니다. 사이트 전용 정책은 자기 코드를 씁니다.",
+]
+
+[labels]
+service = "서비스"
+tools = "도구"
+offered_when = "나오는 조건"
+argument = "인자"
+type = "형식"
+default = "기본값"
+required = "필수"
+about = "설명"
+no_arguments = "인자가 없습니다."
+example = "예시"
+call = "인자:"
+came_back = "결과:"
+text_below = "(글, 아래에 있음)"
+text_of = "`{field}`의 글:"
+sample_record = "서비스가 주는 기록을 줄인 견본입니다. 실제 기록에는 항목이 더 있습니다."
+field = "결과 항목"
+holds = "내용"
+result = "결과"
+code = "코드"
+kind = "종류"
+meaning = "뜻"
+sentence = "문장"
+refusal = "거절"
+notice = "안내"
+described_to_clients = "AI 클라이언트가 읽는 설명 (원문)"
+
+[services]
+server = "서버"
+impala = "Impala"
+ranger = "Ranger"
+atlas = "Atlas"
+semantic_search = "Semantic Search"
+
+[types]
+string = "문자열"
+integer = "정수"
+number = "숫자"
+boolean = "참/거짓"
+object = "객체"
+list = "{items} 목록"
+any = "아무 값"
+
+[codes]
+"query.single_statement" = "조회문을 여러 개 보냈습니다. 한 번에 하나만 실행합니다."
+"query.read_only" = "쓰거나 고치거나 지우는 문장입니다. 읽는 문장만 실행합니다."
+"query.unreadable" = "따옴표나 주석이 닫히지 않아 조회문을 읽을 수 없습니다."
+"query.timeout" = "조회가 `IMPALA_TIMEOUT_SECONDS`보다 오래 걸려 Impala가 중단했습니다."
+"server.rate_limited" = "한 사용자가 1분에 `RATE_LIMIT_PER_MINUTE`보다 많이 불렀습니다. 어느 도구에서나 날 수 있습니다."
+"small_count.below_minimum" = "조건에 맞는 고객이 기준보다 적습니다. 행을 돌려주지 않습니다."
+"small_count.suppressed" = "고객 수가 기준보다 적은 행을 뺐습니다. 나머지 행은 돌려줍니다."
+"small_count.detail" = "고객 한 명 단위의 행인데, 이 계정은 집계만 볼 수 있습니다. 행을 돌려주지 않습니다."
+"small_count.unverifiable" = "행마다 고객 수를 확인할 수 없는 형태의 조회문입니다. 실행하지 않았습니다."
+"small_count.difference" = "같은 사용자의 앞선 결과와 견주면 기준 미만 집단의 값을 알 수 있게 됩니다. 행을 돌려주지 않습니다."
+"small_count.whole" = "기준 미만인 묶음이 있는데, 조회문에 그 값을 계산할 수 있게 하는 합계나 비중이 함께 있습니다. 행을 돌려주지 않습니다."
+"small_count.identifier_columns" = "고객을 식별하는 컬럼을 결과에서 뺐습니다."
+
+# ── 서버 ──
+[tools.whoami]
+summary = "지금 로그인한 사용자와 켜져 있는 서비스를 알려 줍니다. 연결을 확인할 때 먼저 불러 보기 좋습니다."
+[tools.whoami.returns]
+user = "이 세션의 모든 호출이 실행되는 사용자"
+profile = "디렉터리에 있는 사용자 정보. `LDAP_PROFILE_ATTRIBUTES`에 적은 속성만 들어가고, 없으면 빈 객체"
+impersonation = "클러스터 서비스에 이 사용자로 요청하면 true. 보통 true"
+backend_auth = "서버 자신이 클러스터에 로그인하는 방식: kerberos 또는 basic"
+services = "도구가 켜져 있는 서비스: impala, ranger, atlas, semantic_search"
+
+# ── Impala ──
+[tools.impala_list_databases]
+summary = "사용자에게 보이는 Impala 데이터베이스 목록입니다."
+[tools.impala_list_databases.returns]
+databases = "사용자가 볼 수 있는 데이터베이스 이름"
+
+[tools.impala_list_tables]
+summary = "데이터베이스의 테이블 목록입니다. 데이터베이스를 주지 않으면 설정의 기본 데이터베이스(`IMPALA_DATABASE`)를 봅니다."
+[tools.impala_list_tables.arguments]
+database = "목록을 볼 데이터베이스. 비우면 설정의 기본 데이터베이스(`IMPALA_DATABASE`)"
+[tools.impala_list_tables.returns]
+database = "목록을 본 데이터베이스"
+tables = "사용자가 볼 수 있는 테이블과 뷰의 이름"
+
+[tools.impala_describe_table]
+summary = "테이블의 컬럼 이름, 형식, 설명을 돌려줍니다."
+[tools.impala_describe_table.arguments]
+table = "테이블 이름"
+database = "테이블이 있는 데이터베이스. 비우면 설정의 기본 데이터베이스"
+[tools.impala_describe_table.returns]
+database = "테이블이 있는 데이터베이스"
+table = "테이블"
+columns = "컬럼마다 하나: name, type, comment"
+
+[tools.impala_execute_query]
+summary = "읽기 전용 SQL 한 문장을 사용자 권한으로 실행합니다. SELECT, WITH, SHOW, DESCRIBE, EXPLAIN만 받습니다. Ranger의 행 필터와 컬럼 마스킹이 그대로 적용되고, 사이트의 결과 정책이 있으면 그 뒤에 적용됩니다. `limit`이 0이면 `QUERY_DEFAULT_LIMIT`만큼, 크게 줘도 `QUERY_MAX_LIMIT`까지입니다."
+[tools.impala_execute_query.arguments]
+query = "읽는 SQL 한 문장: SELECT, WITH, SHOW, DESCRIBE, EXPLAIN"
+limit = "돌려받을 최대 행 수. 0이면 서버 기본값(`QUERY_DEFAULT_LIMIT`). `QUERY_MAX_LIMIT`을 넘지 못함"
+[tools.impala_execute_query.returns]
+columns = "컬럼 이름, 순서대로"
+rows = "행 목록. 행 하나는 `columns` 순서의 값 목록"
+row_count = "`rows`에 들어 있는 행 수"
+truncated = "돌려준 것보다 행이 더 있으면 true"
+duration_ms = "Impala가 걸린 시간(밀리초)"
+size_limited = "값이나 행을 크기 한도에 맞춰 잘랐을 때만: values_cut과 value_limit_chars, rows_dropped와 result_limit_chars"
+notices = "결과 정책이 무언가를 했을 때만: {code, text} 목록. 코드는 아래 '안내와 거절 코드'에 있음"
+notice = "`notices`의 문장을 하나로 이은 글"
+suppressed_rows = "결과 정책이 행을 뺐을 때만: 뺀 행 수"
+policy = "결과 정책이 무언가를 했을 때만: 정책마다 한 일. 실행한 조회문이 요청한 것과 다르면 `executed_statement`도 들어감"
+
+[tools.impala_explain_query]
+summary = "조회문을 실행하지 않고 Impala의 실행 계획만 돌려줍니다. 틀린 컬럼·테이블 이름을 실행 전에 확인하거나, 조회가 느린 까닭을 볼 때 씁니다."
+[tools.impala_explain_query.arguments]
+query = "SELECT 문, 또는 WITH ... SELECT"
+[tools.impala_explain_query.returns]
+plan = "Impala의 실행 계획. 단계마다 한 줄인 글"
+
+[tools.impala_get_table_details]
+summary = "테이블의 상세 정보입니다: 파티션 컬럼, 테이블 종류와 파일 형식, Iceberg 여부, 마지막 통계 기준의 행 수와 크기, 속성. `column_stats`, `partitions`, `history`를 켜면 조회문을 하나씩 더 실행해 그 정보를 붙입니다."
+[tools.impala_get_table_details.arguments]
+table = "테이블 이름"
+database = "테이블이 있는 데이터베이스. 비우면 설정의 기본 데이터베이스"
+column_stats = "컬럼별 고유 값 수, null 수, 크기도 함께 받음(COMPUTE STATS 기준. -1은 통계 없음)"
+partitions = "파티션 목록도 함께 받음: 파티션별 행 수와 파일 수(500개까지)"
+history = "Iceberg 테이블의 스냅샷 이력도 함께 받음: 자료가 마지막으로 바뀐 때"
+[tools.impala_get_table_details.returns]
+database = "테이블이 있는 데이터베이스"
+table = "테이블"
+columns = "컬럼마다 하나: name, type, comment"
+partition_columns = "파티션 컬럼. 같은 모양"
+type = "Impala가 알려 주는 테이블 종류. 예: MANAGED_TABLE, EXTERNAL_TABLE"
+iceberg = "Iceberg 테이블이면 true"
+file_format = "파일 형식. 예: parquet"
+comment = "테이블 설명"
+owner = "소유자"
+created = "만든 때. Impala가 적는 형식 그대로"
+location = "파일이 있는 위치"
+rows = "마지막 COMPUTE STATS 기준의 행 수. 통계를 낸 적이 없으면 -1 또는 null"
+files = "파일 수. 마지막 통계 기준"
+size_bytes = "전체 크기(바이트). 마지막 통계 기준"
+stats_computed_at = "통계를 마지막으로 낸 때(UTC)"
+current_snapshot_at = "Iceberg: 현재 스냅샷이 쓰인 때(UTC)"
+properties = "테이블 속성. 아주 긴 값은 뺌"
+column_stats = "`column_stats`를 켰을 때만: 컬럼마다 하나. 항목 이름은 Impala의 것 그대로"
+partitions = "`partitions`를 켰을 때만: 파티션마다 하나, 500개까지. 항목 이름은 Impala의 것 그대로"
+partitions_truncated = "`partitions`를 켰을 때만: 500개보다 많으면 true"
+history = "`history`를 켰을 때만: Iceberg 테이블의 스냅샷 이력. 다른 테이블은 null"
+
+# ── Ranger ──
+[tools.ranger_list_services]
+summary = "사용자에게 보이는 Ranger 서비스 목록입니다(예: cm_hive, cm_atlas)."
+[tools.ranger_list_services.returns]
+services = "서비스마다 하나: id, name, type, enabled"
+
+[tools.ranger_search_policies]
+summary = "Ranger 정책을 찾습니다. 서비스 하나 또는 전체에서, 이름·데이터베이스·테이블·사용자·그룹·종류·태그로 좁힙니다. 조건은 모두 선택이고, 여러 개를 주면 모두 맞는 것만 나옵니다. 정책마다 요약을 돌려주며, 전문은 `ranger_get_policy`로 봅니다."
+[tools.ranger_search_policies.arguments]
+service_name = "이 Ranger 서비스에서만 찾음(예: cm_hive). 비우면 전체"
+name_contains = "정책 이름의 일부"
+database = "이 데이터베이스에 걸린 정책"
+table = "이 테이블에 걸린 정책"
+user = "이 사용자를 직접 적은 정책"
+group = "이 그룹을 직접 적은 정책"
+policy_type = '"access", "masking", "row_filter" 가운데 하나'
+tag = "이 Atlas 분류에 대한 태그 기반 정책"
+limit = "돌려받을 최대 정책 수(1~500)"
+offset = "시작할 자리. 다음 쪽을 볼 때 씀"
+[tools.ranger_search_policies.returns]
+service = "찾아본 서비스. 전체면 null"
+total = "조건에 맞는 정책 수(모든 쪽을 합한 수)"
+offset = "이 쪽이 시작하는 자리"
+policies = "정책마다 요약 하나: id, name, service, type(access, masking, row_filter), enabled, description, resources, items(정책 항목 수), users, groups, roles(이름은 각각 50개까지)"
+
+[tools.ranger_get_policy]
+summary = "정책 하나의 전문을 번호로 가져옵니다."
+[tools.ranger_get_policy.arguments]
+policy_id = "정책 번호. `ranger_search_policies` 결과의 `id`"
+[tools.ranger_get_policy.returns]
+"*" = "Ranger가 주는 정책 기록 그대로입니다: id, name, service, policyType, isEnabled, resources, policyItems, denyPolicyItems, rowFilterPolicyItems, dataMaskPolicyItems 등"
+
+[tools.ranger_get_user_roles]
+summary = "사용자가 가진 Ranger 역할입니다. 사용자를 주지 않으면 본인입니다. 다른 사람을 보려면 Ranger 관리자 권한이 필요합니다."
+[tools.ranger_get_user_roles.arguments]
+user = "누구의 역할인지. 비우면 본인. 다른 사람을 보려면 Ranger 관리자 권한이 필요"
+[tools.ranger_get_user_roles.returns]
+user = "역할을 가진 사용자"
+roles = "사용자가 가진 Ranger 역할 이름(정렬됨)"
+
+[tools.ranger_search_access_audits]
+summary = "Ranger 접근 감사 기록을 최신순으로 찾습니다: 누가 무엇에 접근했고 허용됐는지 거부됐는지. Ranger의 감사 조회 권한이 필요합니다. `limit`을 1로 주면 `total`로 건수만 알 수 있습니다."
+[tools.ranger_search_access_audits.arguments]
+user = "누구의 접근을 찾을지"
+service_name = "Ranger 서비스(예: cm_hive)"
+access_result = '"allowed"(허용) 또는 "denied"(거부)'
+start_date = "이 날부터. YYYY-MM-DD로 적음"
+end_date = "이 날까지. YYYY-MM-DD로 적음"
+resource = "데이터베이스, 또는 데이터베이스.테이블"
+access_type = "한 일(예: select)"
+exclude_service_users = "클러스터 서비스 자신의 계정은 뺌"
+limit = "돌려받을 최대 기록 수(1~500)"
+offset = "시작할 자리. 다음 쪽을 볼 때 씀"
+[tools.ranger_search_access_audits.returns]
+total = "조건에 맞는 기록 수(모든 쪽을 합한 수)"
+audits = "기록마다 하나(최신순). 항목 이름은 Ranger의 것 그대로: eventTime, requestUser, repoName, resourcePath, resourceType, accessType, accessResult(1 허용, 0 거부), policyId, clientIP, aclEnforcer, requestData"
+
+[tools.ranger_search_changes]
+summary = "Ranger에서 일어난 변경 이력을 최신순으로 찾습니다: 누가 언제 무엇을 만들고 고치고 지웠는지. 기록에 있는 `transaction_id`를 다시 주면 그 변경의 항목별 이전 값과 새 값을 봅니다. 관리자 또는 감사자 권한이 필요합니다."
+[tools.ranger_search_changes.arguments]
+object_type = '"policy", "service", "user", "group" 가운데 하나. 비우면 전부'
+action = '"create", "update", "delete" 가운데 하나'
+changed_by = "바꾼 사람"
+start_date = "이 날부터. YYYY-MM-DD로 적음"
+end_date = "이 날까지. YYYY-MM-DD로 적음"
+transaction_id = "변경 기록 하나의 transaction_id. 주면 그 변경을 항목별로 돌려줌"
+limit = "돌려받을 최대 기록 수(1~500)"
+offset = "시작할 자리. 다음 쪽을 볼 때 씀"
+[tools.ranger_search_changes.returns]
+total = "조건에 맞는 변경 기록 수(모든 쪽을 합한 수). `transaction_id`를 주면 없음"
+offset = "이 쪽이 시작하는 자리. `transaction_id`를 주면 없음"
+changes = "`transaction_id` 없이 부르면 변경마다 하나(최신순): time, changed_by, action, object_type, object_id, object_name, transaction_id. `transaction_id`를 주면 바뀐 항목마다 하나이고 이름은 Ranger의 것 그대로: createDate, owner, objectName, action, attributeName, previousValue, newValue"
+transaction_id = "`transaction_id`를 줬을 때만: 요청한 그 번호"
+
+# ── Atlas ──
+[tools.atlas_get_ontology]
+summary = "데이터베이스의 업무 온톨로지를 Atlas에서 읽어 한 문서로 돌려줍니다: 테이블과 컬럼의 설명·분류·연결된 용어, 그리고 업무 용어집(개념, 지표와 계산식, 규칙, 기간 표현, 동의어). 업무 질문에 SQL을 쓰기 전에 먼저 부르는 도구입니다. 문서는 잠시 보관되며(`ONTOLOGY_CACHE_SECONDS`), `refresh`를 켜면 지금 다시 읽습니다."
+[tools.atlas_get_ontology.arguments]
+database = "설명할 데이터베이스. 비우면 설정의 기본 데이터베이스"
+include_provenance = "용어 정의에서 출처를 적은 줄(출처, 근거 문장)도 남김. 켜지 않으면 뺌"
+refresh = "보관해 둔 문서를 쓰지 않고 지금 Atlas를 다시 읽음"
+[tools.atlas_get_ontology.returns]
+database = "문서가 설명하는 데이터베이스"
+glossaries = "쓰인 용어집 이름"
+tables = "문서에 담긴 테이블 수"
+columns = "컬럼 수"
+terms = "용어 수"
+codes = "코드 값 수(`ONTOLOGY_CODE_TABLE`에서 읽음)"
+restricted_tables = "사이트가 제한으로 정한 분류가 붙은 테이블 수"
+ontology = "문서 본문(글)"
+
+[tools.atlas_search_entities]
+summary = "Atlas 카탈로그를 찾습니다. 검색어, 엔티티 종류, 분류(태그) 가운데 하나 이상을 줍니다."
+[tools.atlas_search_entities.arguments]
+query = "찾을 글"
+type_name = "엔티티 종류(예: iceberg_table)"
+classification = "엔티티에 붙은 분류(태그)"
+limit = "돌려받을 최대 엔티티 수(1~200)"
+offset = "시작할 자리. 다음 쪽을 볼 때 씀"
+[tools.atlas_search_entities.returns]
+approximate_count = "맞는 엔티티 수의 어림값(Atlas의 추정)"
+entities = "엔티티마다 요약 하나: guid, type, name, qualified_name, status, classifications, terms"
+
+[tools.atlas_get_entity]
+summary = "엔티티 하나를 속성, 분류, 용어와 함께 돌려줍니다. guid로, 또는 테이블 이름으로, 또는 종류와 정식 이름(qualified_name)으로 찾습니다."
+[tools.atlas_get_entity.arguments]
+guid = "엔티티의 guid"
+type_name = "엔티티 종류(예: hive_table). qualified_name과 함께 줌"
+qualified_name = "엔티티의 정식 이름(예: db.table@cluster). type_name과 함께 줌"
+table = "테이블 이름. guid 대신 줌"
+database = "그 테이블의 데이터베이스. 비우면 설정의 기본 데이터베이스"
+[tools.atlas_get_entity.returns]
+"*" = "Atlas가 주는 엔티티 기록 그대로입니다: guid, typeName, status, attributes, classifications, meanings(용어), relationshipAttributes 등"
+
+[tools.atlas_get_lineage]
+summary = "엔티티의 리니지 그래프입니다: 데이터가 어디서 오는지(INPUT), 어디로 가는지(OUTPUT), 또는 둘 다(BOTH). guid나 테이블 이름으로 지정합니다."
+[tools.atlas_get_lineage.arguments]
+guid = "엔티티의 guid"
+direction = "INPUT(자료가 오는 곳), OUTPUT(가는 곳), BOTH(둘 다)"
+depth = "몇 단계까지 따라갈지(1~10)"
+table = "테이블 이름. guid 대신 줌"
+database = "그 테이블의 데이터베이스. 비우면 설정의 기본 데이터베이스"
+[tools.atlas_get_lineage.returns]
+base_guid = "그래프의 기준 엔티티"
+entities = "그래프에 있는 엔티티(guid별). 각각 요약: guid, type, name, qualified_name, status, classifications, terms"
+relations = "그래프의 선: {from, to}. 둘 다 guid"
+
+[tools.atlas_get_entity_audit]
+summary = "엔티티에 일어난 변경을 최신순으로 돌려줍니다: 누가 언제 분류(태그)를 붙이거나 떼고, 속성을 고치고, 용어를 연결했는지."
+[tools.atlas_get_entity_audit.arguments]
+guid = "엔티티의 guid"
+table = "테이블 이름. guid 대신 줌"
+database = "그 테이블의 데이터베이스. 비우면 설정의 기본 데이터베이스"
+limit = "돌려받을 최대 변경 수(1~200)"
+[tools.atlas_get_entity_audit.returns]
+guid = "엔티티"
+events = "변경마다 하나(최신순): time(UTC), user, action, details(앞 500자)"
+
+[tools.atlas_list_classifications]
+summary = "Atlas에 정의된 분류(태그) 종류의 목록입니다."
+[tools.atlas_list_classifications.returns]
+classifications = "분류 종류의 이름(정렬됨)"
+
+[tools.atlas_list_glossaries]
+summary = "Atlas 업무 용어집의 목록과 용어 수입니다."
+[tools.atlas_list_glossaries.returns]
+glossaries = "용어집마다 하나: guid, name, description, terms(용어 수)"
+
+[tools.atlas_list_glossary_terms]
+summary = "용어집 하나의 용어 목록입니다."
+[tools.atlas_list_glossary_terms.arguments]
+glossary_guid = "용어집의 guid. `atlas_list_glossaries`에서 얻음"
+limit = "돌려받을 최대 용어 수(1~500)"
+offset = "시작할 자리. 다음 쪽을 볼 때 씀"
+[tools.atlas_list_glossary_terms.returns]
+terms = "용어마다 하나: guid, name, description, assigned_entities(연결된 수)"
+
+[tools.atlas_get_glossary_term]
+summary = "용어 하나의 전문입니다: 정의, 속한 카테고리, 관련 용어, 연결된 테이블과 컬럼(100개까지)."
+[tools.atlas_get_glossary_term.arguments]
+term_guid = "용어의 guid. `atlas_list_glossary_terms`에서 얻음"
+[tools.atlas_get_glossary_term.returns]
+guid = "용어"
+name = "이름"
+qualified_name = "용어집을 붙인 이름. 이름@용어집"
+description = "짧은 설명"
+definition = "긴 설명. 정의 전문"
+categories = "용어가 속한 카테고리 이름"
+classifications = "용어에 붙은 분류 이름"
+related = "관련 용어 이름을 종류별로(synonyms, antonyms, seeAlso, preferredTerms, replacedBy, classifies, isA). 있는 종류만"
+assigned_entities = "용어가 연결된 테이블과 컬럼, 100개까지: guid, type, name"
+assigned_total = "연결된 전체 수"
+
+# ── Semantic Search ──
+[tools.semantic_search_list_indices]
+summary = "이름 패턴에 맞는 Semantic Search(OpenSearch) 인덱스의 목록과 문서 수입니다. 목록에 나온다고 읽을 수 있다는 뜻은 아닙니다. 읽기 권한은 검색할 때 Ranger가 정합니다."
+[tools.semantic_search_list_indices.arguments]
+pattern = '인덱스 이름, `*`를 쓴 패턴(예: "docs-*"), 또는 쉼표로 이은 여러 개'
+limit = "돌려받을 최대 인덱스 수(1~500)"
+[tools.semantic_search_list_indices.returns]
+indices = "인덱스마다 하나: index(이름), documents(인덱스 전체의 문서 수이고 사용자가 읽을 수 있는 수가 아님. 통계를 볼 권한이 없으면 null)"
+total = "패턴에 맞는 인덱스 수"
+truncated = "돌려준 것보다 더 있으면 true"
+hidden = "사이트가 목록에서 빼는 인덱스(`SEMANTIC_SEARCH_HIDDEN_INDICES`)가 있을 때만: 뺀 수"
+
+[tools.semantic_search_describe_index]
+summary = "인덱스의 필드 목록입니다: 이름과 형식, 벡터 필드는 차원. 질의를 쓰기 전에 봅니다. 키워드 질의는 글 필드에, 의미(neural) 질의는 벡터 필드에 씁니다."
+[tools.semantic_search_describe_index.arguments]
+index = "인덱스 이름, `*`를 쓴 패턴, 또는 쉼표로 이은 여러 개"
+[tools.semantic_search_describe_index.returns]
+indices = "인덱스 20개까지. 각각 index(이름)와 fields. fields는 필드마다 name, type이고, 벡터 필드는 vector(true)와 인덱스에 정해져 있으면 dimension, model_id"
+total = "맞는 인덱스 수"
+truncated = "20개보다 많으면 true"
+
+[tools.semantic_search_query_documents]
+summary = "OpenSearch 질의로 인덱스의 문서를 사용자 권한으로 찾습니다. 키워드(`match`), 의미(`neural`), 혼합(`hybrid`) 질의를 받습니다. 어느 인덱스와 어느 문서를 읽을 수 있는지는 Ranger가 정합니다. 건수는 `SEMANTIC_SEARCH_MAX_HITS`까지이고, 임베딩 값은 결과에서 뺍니다."
+[tools.semantic_search_query_documents.arguments]
+index = "찾을 인덱스: 이름, `*`를 쓴 패턴, 또는 쉼표로 이은 여러 개"
+query = 'OpenSearch 검색 본문에서 "query" 아래에 들어가는 객체'
+limit = "돌려받을 문서 수. `SEMANTIC_SEARCH_MAX_HITS`를 넘지 못함"
+fields = "문서마다 돌려받을 필드. 주지 않으면 전부"
+[tools.semantic_search_query_documents.returns]
+total = "맞는 문서 수. OpenSearch가 센 데까지"
+total_is_lower_bound = "OpenSearch가 세다가 멈췄으면 true. 적어도 `total`건이라는 뜻"
+duration_ms = "검색에 걸린 시간(밀리초)"
+timed_out = "시간이 다 되어 그때까지 찾은 것만 돌려줬으면 true"
+hits = "문서 목록(잘 맞는 순): index, id, score, source(문서의 필드. 임베딩은 뺌)"
+
+[tools.semantic_search_count_documents]
+summary = "질의에 맞는 문서 수입니다. 질의를 주지 않으면 전체를 셉니다. 사용자가 읽을 수 있는 문서만 셉니다."
+[tools.semantic_search_count_documents.arguments]
+index = "셀 인덱스: 이름, `*`를 쓴 패턴, 또는 쉼표로 이은 여러 개"
+query = "OpenSearch 질의. `semantic_search_query_documents`와 같은 형식. 주지 않으면 모든 문서"
+[tools.semantic_search_count_documents.returns]
+index = "요청한 인덱스 이름 그대로"
+count = "맞는 문서 수. 사용자가 읽을 수 있는 것 가운데"

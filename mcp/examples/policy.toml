@@ -1,0 +1,54 @@
+# An example policy file. Copy it beside your settings file, change the values, and point POLICY_FILE at the copy.
+#
+# Policies run in the order they are listed here.
+# A pattern is written between single quotes, so that a backslash is a backslash: '^\d{3}$'.
+
+
+# ── what every policy below starts from ───────────────────────────────────────────────────────
+[common]
+# What a masked identification looks like once Ranger has masked it (patterns that match the whole value).
+masked_values = ['^\d{2}[A-Z]{6}\d{2}$', '^M[A-Z]{7}$']
+
+# How the tables lead to a customer: `key` is the customer key, `direct` the tables that carry it,
+# `paths` how the other tables reach one of those (table, joining column), `safe` the tables with no customer in them.
+[common.schema]
+key = "customer_no"
+direct = ["customers", "contracts"]
+safe = ["offices"]
+
+[common.schema.paths]
+orders = [["contracts", "contract_no"]]
+payments = [["orders", "order_no"], ["contracts", "contract_no"]]
+
+
+# ── the policies, in order ────────────────────────────────────────────────────────────────────
+# These accounts see figures only, and none that stands for fewer than 5 customers.
+[[policies]]
+use = "small_count"
+users = ["planner"]
+minimum = 5
+
+# A policy this site wrote itself: the Python file is found from the folder of this file.
+[[policies]]
+use = "policies/own_customers.py:OwnCustomers"
+users = ["advisor"]
+
+# For these accounts a column is shown in another form, when every value in it has the form: [pattern, what to show].
+# \1 is the first group of the pattern.
+[[policies]]
+use = "column_masks"
+users = ["advisor", "branch_mgr"]
+masks = [['^(\d{4})-(?:01-01|12-31)$', '\1']]
+
+# A value of this form is shown in its masked form, wherever it appears. Without `users` a policy applies to every account.
+[[policies]]
+use = "display_masks"
+masks = [
+    ['^(\d{2})[A-Z]{6}(\d{2})$', '\1******\2'],
+    ['^M[A-Z]{7}$', 'M*******'],
+]
+
+
+# ── the sentences, reworded (optional) ────────────────────────────────────────────────────────
+# [messages]
+# small_count.detail = "이 계정은 고객 {n}명 이상이 포함된 집계만 조회할 수 있습니다."

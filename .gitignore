@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.egg-info/
+.env
+*.keytab
+.pytest_cache/
+.DS_Store
+# other people's MCP servers kept for reading; each is its own repository
+reference/
+# build output
+dist/
+build/
+wheels/
+# key material never belongs here
+*.pem
+*.key

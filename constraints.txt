@@ -1,0 +1,57 @@
+# The versions to install with, so that every site runs the same ones. The pyproject files give lower bounds only.
+#   pip install -c constraints.txt './mcp[kerberos]'          (add ./chat to install the web chat as well)
+# Where they come from:
+# - most lines: the server that ran both programs (pip freeze, 2026-12-19, Python 3.11.7, RHEL 8.10)
+# - mcp, mcp-types, httpx2, httpcore2, opentelemetry-api, truststore: set on 2026-12-25 with the move to the 2.x MCP
+#   library (protocol revision 2026-07-28). The MCP server's tests pass with them on a development machine
+#   (Python 3.12, macOS) and on a server (Python 3.11.7, RHEL 8.10), where the MCP server also ran with them against
+#   a real cluster (2026-12-25). httpx-sse, pydantic-settings and python-dotenv left with the 1.x library.
+annotated-types==0.8.0
+anyio==4.16.0
+attrs==26.1.0
+bitarray==3.12.5
+certifi==2026.11.20
+cffi==2.1.1
+charset-normalizer==3.5.3
+click==8.5.1
+cryptography==51.0.1
+h11==0.16.0
+httpcore==1.0.9
+httpcore2==2.18.2
+httpx==0.29.0
+httpx2==2.18.2
+idna==3.22
+impyla==0.24.0
+jsonschema==4.26.0
+jsonschema-specifications==2025.9.1
+kerberos==1.3.1
+ldap3==2.9.1
+lxml==6.2.1
+mcp==2.4.1
+mcp-types==2.4.1
+opentelemetry-api==1.46.2
+pillow==13.0.0
+pure-sasl==0.6.2
+pyasn1==0.6.5
+pycparser==3.12
+pydantic==2.14.4
+pydantic_core==2.50.5
+PyJWT==2.15.1
+python-docx==1.2.0
+python-multipart==0.0.34
+python-pptx==1.0.2
+referencing==0.37.0
+requests==2.34.2
+rpds-py==2026.9.1
+six==1.17.0
+sqlglot==30.40.0
+sse-starlette==3.7.1
+starlette==1.10.0
+thrift==0.25.0
+thrift-sasl==0.4.3
+truststore==0.10.5
+typing_extensions==4.16.0
+typing-inspection==0.4.5
+urllib3==2.8.0
+uvicorn==0.56.0
+xlsxwriter==3.3.5

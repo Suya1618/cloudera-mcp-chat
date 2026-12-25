@@ -1,0 +1,185 @@
+# 설치와 실행
+
+[문서 안내](README.md) | [English](../en/install.md)
+
+<a id="try"></a>
+
+## 클러스터 없이 띄워 보기
+
+서버가 뜨는 것을 보고 클라이언트를 붙여 보는 데는 클러스터가 필요 없습니다. 아래 설정은 아무것도 응답하지 않는 서비스 주소를 하나 적습니다.
+도구 목록이 나오고 `whoami`가 동작합니다. 다른 도구는 서비스에 닿지 못했다고 답합니다.
+
+```bash
+git clone https://github.com/Suya1618/cloudera-mcp-chat.git && cd cloudera-mcp-chat
+python3 -m venv .venv && .venv/bin/pip install -e mcp
+cat > local.env <<'END'
+MCP_PORT=8770
+CALLER_AUTH=none
+DEV_USER=dev
+BACKEND_AUTH=basic
+BACKEND_USER=svc
+BACKEND_PASSWORD=x
+RANGER_URL=http://127.0.0.1:9
+END
+.venv/bin/cloudera-mcp --env-file local.env
+```
+
+다른 터미널에서:
+
+```bash
+curl -s http://127.0.0.1:8770/healthz
+curl -s -X POST http://127.0.0.1:8770/mcp -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+curl -s -X POST http://127.0.0.1:8770/mcp -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"whoami","arguments":{}}}'
+```
+
+- `CALLER_AUTH=none`은 로그인 없이 모든 요청을 `DEV_USER`로 실행합니다. 이렇게 띄워 볼 때만 씁니다. `MCP_HOST`를 바꾸지 않으면 서버는 `127.0.0.1`에서만 받습니다.
+- 클러스터에서 도구마다 무엇을 돌려주는지는 [도구 명세](tools.md)에 도구별 예시와 함께 있습니다.
+- 클라이언트를 붙이는 방법은 [클라이언트 연결](clients.md)에 있습니다.
+
+## 클러스터 준비
+
+먼저 클러스터 관리자에게 세 가지를 받습니다.
+
+- **프록시 계정**: 전용 Kerberos principal과 그 keytab입니다. 예시에서는 `mcpclient`라고 부릅니다. 서버는 이 계정으로 접속하고, 대리할 사용자를 알려 줍니다.
+- **클러스터의 인증서 묶음** (PEM): 서버가 Impala, Ranger, Atlas, Knox, LDAP의 인증서를 확인하는 데 씁니다.
+- **네트워크 접근**: 서버에서 각 서비스로 가는 길입니다. Impala 코디네이터(포트 28000), Ranger Admin(6182), Atlas(31443), 그리고 쓰는 경우 Knox(8443), LDAP(636), KDC(88)입니다. TLS를 쓰는 Cloudera 클러스터의 일반적인 포트이고, 실제 포트는 설정에 적는 주소에 있습니다. 클라이언트는 포트 8770으로 서버에 접속합니다.
+
+프록시 계정이 사용자를 대리할 수 있도록 세 서비스에 등록해야 합니다. 변경 후 각 서비스 재시작이 필요합니다.
+
+| 서비스 | Cloudera Manager 설정 | 예 |
+|---|---|---|
+| Impala | Proxy User Configuration (`authorized_proxy_user_config`) | `mcpclient=user1,user2` |
+| Ranger | Ranger Admin의 `ranger-admin-site.xml` 안전 밸브 | `ranger.proxyuser.mcpclient.hosts=*`, `ranger.proxyuser.mcpclient.groups=<그룹>` |
+| Atlas | Atlas Server의 `atlas-application.properties` 안전 밸브 | `atlas.proxyuser.mcpclient.hosts=*`, `atlas.proxyuser.mcpclient.groups=<그룹>` |
+
+Impala의 그룹 방식(`authorized_proxy_group_config`)은 Hadoop 그룹 매핑이 `ShellBasedUnixGroupsMapping`이면
+Impala가 시작을 거부하므로 쓰지 마세요.
+
+Semantic Search를 쓰려면 준비가 더 있습니다. [Semantic Search](semantic-search.md)를 보세요.
+
+## 설치
+
+Python 3.11 이상이 필요합니다. Kerberos를 쓰는 클러스터에서는 서버가 `kinit`도 실행하므로, Kerberos 클라이언트와 클러스터의 realm이 적힌 `/etc/krb5.conf`가 있어야 합니다.
+`kerberos` 패키지는 서버에서 빌드됩니다. C 컴파일러와, Kerberos 및 쓰는 Python의 헤더가 필요합니다.
+
+| 시스템 | 패키지 |
+|---|---|
+| RHEL, Rocky Linux 계열 | `krb5-workstation`, `gcc`, `krb5-devel`, `python3.11-devel` |
+| Debian, Ubuntu | `krb5-user`, `gcc`, `libkrb5-dev`, `python3-dev` |
+
+Kerberos가 없는 클러스터(`BACKEND_AUTH=basic`)에서는 모두 필요 없습니다. `app/mcp`를 `[kerberos]` 없이 설치합니다.
+
+서버에는 아래 모양으로 둡니다. 예시 파일과 서비스 파일의 경로가 모두 이 모양을 따릅니다.
+
+```
+/opt/cloudera-mcp-chat/
+├── app/        받은 코드                              업그레이드 때 교체
+├── venv/       실행 환경                              업그레이드 때 교체
+├── conf/       설정                                   그대로 두고 백업
+│   ├── ca-bundle.pem       클러스터 인증서 묶음
+│   └── mcp/                cloudera-mcp.env, policy.toml, policies/
+├── secrets/    keytab, TLS 키, 비밀번호 파일          그대로 두고 백업
+├── log/        감사 로그
+└── run/        서버 자신의 Kerberos 티켓              지워져도 다시 생김
+```
+
+- 업그레이드는 `app`과 `venv`만 바꿉니다. `conf`와 `secrets`는 손대지 않습니다.
+- 사이트 전용 정책 코드는 `conf/mcp/policies/`에 둡니다. `app` 안에 두면 업그레이드할 때 지워집니다.
+- `app`은 이 저장소의 사본입니다. 그 자리에 받거나(`git clone https://github.com/Suya1618/cloudera-mcp-chat.git app`) 릴리스 묶음을 풉니다. 인터넷이 안 되는 서버에는 Python 패키지도 휠 파일로 함께 가져가야 합니다.
+- keytab은 `secrets/`에, 인증서 묶음은 `conf/ca-bundle.pem`에 둡니다.
+- 예시 설정 파일에서 `AUDIT_LOG`와 `KRB_CCACHE`는 주석으로 되어 있습니다. 설정하기 전에는 감사 줄이 서버 로그로 가고, 티켓은 서버 계정의 홈 폴더 아래(`~/.cloudera-mcp/`)에 놓입니다. `log/`와 `run/`을 쓰려면 둘 다 설정합니다.
+- 웹 채팅을 같이 설치하면 `conf/chat/`과 `data/`가 더 생깁니다.
+
+```bash
+cd /opt/cloudera-mcp-chat
+mkdir -p conf/mcp secrets log run && chmod 700 secrets
+python3.11 -m venv venv
+venv/bin/pip install -c app/constraints.txt 'app/mcp[kerberos]'
+cp app/mcp/deploy/cloudera-mcp.env.example conf/mcp/cloudera-mcp.env    # 값 수정, chmod 600
+venv/bin/cloudera-mcp --env-file conf/mcp/cloudera-mcp.env --check      # 설정과 접속 점검
+venv/bin/cloudera-mcp --env-file conf/mcp/cloudera-mcp.env
+```
+
+설정 파일을 쓰는 법은 [설정](configuration.md)에, 인증 방식은 [인증](authentication.md)에 있습니다.
+
+<a id="check"></a>
+
+## 접속 점검
+
+`--check`는 서버를 띄우지 않고, 설정에 적힌 서비스마다 응답하는지 물어본 뒤 한 줄씩 알려 줍니다.
+자료는 읽지 않고, 각 서비스에 "지금 누구로 보이는지"만 묻습니다. 하나라도 `FAILED`면 종료 코드가 1입니다.
+설정 자체가 틀렸으면 그 전에 끝나며, 종료 코드는 2이고 `configuration:`으로 시작하는 로그 줄이 나옵니다.
+
+```
+ok      Kerberos                    ticket for mcpclient@EXAMPLE.COM from /opt/cloudera-mcp-chat/secrets/mcpclient.keytab
+ok      Knox signing keys           key ids: 3f8a...
+ok      LDAP                        ldaps://ipa.example.com:636 answers
+ok      Impala impala1.example.com:28000  answers for analyst, runs as analyst (impalad version 4.5.0)
+FAILED  Ranger ranger.example.com:6182    Ranger ran the request as 'mcpclient', not as analyst: it does not honour doAs from this server
+ok      Atlas atlas.example.com:31443     answers for analyst, runs as analyst (2.4.0)
+check FAILED
+```
+
+| 실행 | 확인하는 것 |
+|---|---|
+| `--check` | 설정, keytab, Knox 서명 키, LDAP 연결, 로그인 서버 서명 키, 그리고 Impala(코디네이터마다)·Ranger·Atlas가 **서버 자신의 계정**에 응답하는지 |
+| `--check --check-user <아이디>` | 위에 더해, 세 서비스가 서버에게 **그 사용자를 대신하도록** 허용하는지 (프록시 사용자 설정). 새 클러스터에서 가장 자주 빠지는 설정입니다 |
+
+- Semantic Search는 사용자 본인의 자격 증명으로만 열리므로, Knox에 그 주소가 있는지만 확인합니다.
+- 실행 중인 서버 옆에서 돌려도 됩니다. 점검은 자기 티켓 파일을 따로 씁니다.
+
+<a id="check-as-user"></a>
+
+## 사용자 계정으로 확인
+
+`--check`는 서버 쪽 준비를 봅니다. [mcp/examples/check_as_user.py](../../mcp/examples/check_as_user.py)는 실행 중인 서버를
+사용자 한 명의 계정으로 불러서, 클라이언트가 실제로 겪는 것을 봅니다. 서버를 설치한 Python으로 실행합니다.
+
+```bash
+cd /opt/cloudera-mcp-chat
+venv/bin/python app/mcp/examples/check_as_user.py https://<host>:8770/mcp --env-file conf/mcp/cloudera-mcp.env
+```
+
+| 실행 | 확인하는 것 |
+|---|---|
+| 옵션 없음 | 아이디·비밀번호를 물어 로그인, 두 MCP 규격으로 연결, 서비스별 도구, 쓰기 문장 거절, 브리지(아이디·비밀번호 방식). 이어서 같은 비밀번호로 Kerberos 티켓을 받아 브리지(Kerberos 방식) |
+| `--knox-token` | Knox 토큰을 물어 같은 내용을 확인. Kerberos 단계는 없음 |
+| `--ticket-cache <파일>` | 이미 받은 Kerberos 티켓으로 브리지(Kerberos 방식)만 확인. 비밀번호를 묻지 않음 |
+| `--no-kerberos` | 비밀번호로 티켓을 받는 단계를 건너뜀 |
+| `--only <서비스>` | 그 서비스의 도구만 확인. 쉼표로 구분: `impala`, `ranger`, `atlas`, `semantic_search` |
+| `--knox-token-url <주소>` | Kerberos 티켓으로 Knox 토큰을 받는 주소. `--env-file`에서 읽지 않을 때 |
+| `--ca-bundle <파일>` | 믿을 인증서 묶음(PEM). `--env-file`에서 읽지 않을 때 |
+
+- 읽기만 합니다. 개수와 이름만 찍고, 행·비밀번호·토큰은 찍지 않습니다.
+- 서버가 로그인을 거절하면 다시 시도하지 않고 끝냅니다. 비밀번호는 서버가 받아 준 뒤에만 KDC로 보냅니다.
+- `--env-file`은 Knox 토큰 주소(`KNOX_TOKEN_URL`)와 인증서 묶음(`CA_BUNDLE`)을 읽는 데만 씁니다.
+- 스크립트의 출력과 `--help`는 한국어입니다. `거절`은 그 서비스가 그 계정에 허용하지 않은 것입니다(예: Ranger의 관리자용 API). `실패`가 있으면 종료 코드가 1입니다.
+
+<a id="service"></a>
+
+## 상시 실행과 원격 접속
+
+서비스 파일 [mcp/deploy/cloudera-mcp.service](../../mcp/deploy/cloudera-mcp.service)는 서버를 systemd에서 `mcpclient` 계정으로 실행합니다. 이 계정이 `conf`, `secrets`, `log`, `run`의 주인이어야 합니다.
+root로 실행합니다(계정이 이미 있으면 `useradd`는 뺍니다).
+
+```bash
+useradd --system --home-dir /opt/cloudera-mcp-chat --shell /sbin/nologin mcpclient
+cd /opt/cloudera-mcp-chat && chown -R mcpclient:mcpclient conf secrets log run
+cp app/mcp/deploy/cloudera-mcp.service /etc/systemd/system/
+systemctl daemon-reload && systemctl enable --now cloudera-mcp
+journalctl -u cloudera-mcp -f
+```
+
+마지막 줄은 서버의 로그를 보여 줍니다.
+
+원격 클라이언트를 받으려면 `MCP_HOST=0.0.0.0`과 `MCP_TLS_CERT`/`MCP_TLS_KEY`를 설정하세요.
+LDAP 방식은 비밀번호가 요청마다 전달되므로 TLS 없이 외부에 열면 안 됩니다.
+
+## 업그레이드
+
+서비스를 멈추고, `app`을 새 코드로 바꾸고, "설치"의 `venv` 두 줄로 `venv`를 다시 만들고, `--check`를 돌린 뒤 서비스를 시작합니다. `conf`와 `secrets`는 그대로 둡니다. 버전마다 올릴 때 할 일은 [CHANGELOG](../../CHANGELOG.ko.md)에 있습니다.
+
+**1.1에서 올라올 때**: `SMALL_COUNT_*`, `OWN_CUSTOMER_USERS`, `RESULT_*` 설정 8개는 더 읽지 않습니다. 하나라도 남아 있으면
+서버가 시작하지 않고 어느 설정인지 알려 줍니다. 값을 정책 파일로 옮긴 뒤 설정에서 지우세요. 이름이 바뀐 설정과 도구는
+[CHANGELOG](../../CHANGELOG.ko.md)에 있습니다.
