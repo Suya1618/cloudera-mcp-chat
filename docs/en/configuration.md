@@ -4,6 +4,7 @@
 
 The settings are written in a file, and the server is told where it is with `--env-file`. On an installed server it is `conf/mcp/cloudera-mcp.env`.
 [mcp/deploy/cloudera-mcp.env.example](../../mcp/deploy/cloudera-mcp.env.example) lists every setting the server reads.
+`cloudera-mcp setup` asks for the settings a new site has to decide, tries them against the cluster, and writes this file: see [Setup wizard](install.md#setup).
 
 In the settings file, text that follows a value and starts with ` #` is a comment, and a value may be written between quotes.
 A variable that is already set in the environment wins over the same name in the file. Without `--env-file`, the file named in the environment variable `CLOUDERA_MCP_ENV_FILE` is read.

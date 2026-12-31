@@ -28,6 +28,7 @@ cd mcp && ../.venv/bin/python -m pytest
 
 - 클러스터 없이 서버를 띄우고 불러 보기: [클러스터 없이 띄워 보기](docs/ko/install.md#try).
 - 클러스터 옆에 설치하기: [설치와 실행](docs/ko/install.md).
+- 설정을 질문으로 받아 클러스터에 확인하고 파일로 쓰기: [설정 위저드](docs/ko/install.md#setup) (`cloudera-mcp setup`).
 - Claude Code, Claude Desktop, 직접 만든 프로그램 붙이기: [클라이언트 연결](docs/ko/clients.md).
 - 그 밖의 내용은 [문서](docs/ko/README.md)에 있습니다.
 

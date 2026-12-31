@@ -4,6 +4,7 @@
 
 설정은 파일에 적고, 실행할 때 `--env-file`로 알려 줍니다. 설치한 서버에서는 `conf/mcp/cloudera-mcp.env`입니다.
 [mcp/deploy/cloudera-mcp.env.example](../../mcp/deploy/cloudera-mcp.env.example)에 서버가 읽는 설정이 모두 적혀 있습니다.
+`cloudera-mcp setup`은 새 사이트가 정해야 하는 설정을 묻고, 클러스터에 확인한 뒤 이 파일을 써 줍니다. [설정 위저드](install.md#setup)를 보세요.
 
 설정 파일에서 값 뒤에 ` #`로 시작하는 글은 주석이고, 값은 따옴표로 감싸 적어도 됩니다.
 환경 변수에 이미 있는 이름은 파일의 같은 이름보다 먼저입니다. `--env-file`이 없으면 환경 변수 `CLOUDERA_MCP_ENV_FILE`에 적힌 파일을 읽습니다.

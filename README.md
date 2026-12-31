@@ -28,6 +28,7 @@ cd mcp && ../.venv/bin/python -m pytest
 
 - To start the server without a cluster and call it: [Trying it without a cluster](docs/en/install.md#try).
 - To install it beside a cluster: [Installing and running](docs/en/install.md).
+- To have the settings asked for, checked against the cluster and written for you: [Setup wizard](docs/en/install.md#setup) (`cloudera-mcp setup`).
 - To connect Claude Code, Claude Desktop or your own program: [Connecting clients](docs/en/clients.md).
 - Everything else is in [the manual](docs/en/README.md).
 
