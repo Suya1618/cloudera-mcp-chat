@@ -12,11 +12,11 @@ What changed in the MCP server (`cloudera-mcp`). The web chat (`cloudera-chat`) 
 
 Which changes raise the first number is in "Naming rules and promises" of [mcp/README.md](mcp/README.md).
 
-## 2.1.0 (not released yet)
+## 2.1.0 (2026-12-31)
 
 Nothing to do when upgrading: the server and the settings file work as before.
 
-- **Setup wizard.** `cloudera-mcp setup` asks for the settings in order, tries each answer against the cluster, and writes the settings file. It changes nothing on the cluster: what the cluster still lacks, such as the proxy user settings, is written out as a request for the cluster's administrator. The questions come in English and in Korean. See [Setup wizard](docs/en/install.md#setup).
+- **Setup wizard.** `cloudera-mcp setup` asks for the settings in order, tries each answer against the cluster, and writes the settings file. It changes nothing on the cluster: what the cluster still lacks, such as the proxy user settings, is written out as a request for the cluster's administrator. The questions come in English and in Korean. See [Setup wizard](docs/en/install.md#setup). It was run against one cluster, which uses Kerberos. Signing in with a service account's user name and password (`BACKEND_AUTH=basic`), the sign-in check at the directory, and a sign-in server (`CALLER_AUTH=oauth`) were run only against a stand-in for a cluster.
 - **A file the settings name that the server cannot get at.** A password file that is gone or cannot be read, and a keytab or a CA bundle in a folder the server's account may not enter, are named with the other settings to put right. The server did not start before either, but ended in a traceback.
 - **`--check` keeps the end of a long answer.** An answer longer than 300 letters is shown with both of its ends, as the cause is at the end.
 

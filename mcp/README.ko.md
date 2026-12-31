@@ -72,7 +72,7 @@ MCP 클라이언트 ──(Knox 토큰, LDAP 아이디·비밀번호, 또는 로
 - 안내·거절 코드
 - 정책 파일의 형식, 사이트 정책 코드가 쓰는 `cloudera_mcp.policies`
 - 감사 로그의 항목
-- 실행 명령과 옵션(`cloudera-mcp`, `cloudera-mcp-bridge`, `--env-file`, `--check`, `--check-user`)
+- 실행 명령과 옵션(`cloudera-mcp`, `cloudera-mcp-bridge`, `--env-file`, `--check`, `--check-user`, `cloudera-mcp setup`, `--lang`)
 - 서버 폴더 구조(`conf`, `secrets`, `log`, `run`)
 
 버전 번호는 MCP와 웹 채팅이 함께 씁니다. 새 기능은 가운데 자리, 고침은 끝자리를 올립니다.

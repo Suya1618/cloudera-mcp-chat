@@ -72,7 +72,7 @@ The following are **promises** made to those who use the server. Changing one ra
 - The notice and refusal codes
 - The format of the policy file, and `cloudera_mcp.policies`, which site policy code uses
 - The fields of the audit log
-- The commands and their options (`cloudera-mcp`, `cloudera-mcp-bridge`, `--env-file`, `--check`, `--check-user`)
+- The commands and their options (`cloudera-mcp`, `cloudera-mcp-bridge`, `--env-file`, `--check`, `--check-user`, `cloudera-mcp setup`, `--lang`)
 - The folder layout of the server (`conf`, `secrets`, `log`, `run`)
 
 The MCP server and the web chat share one version number. A new feature raises the middle number, a fix the last.
