@@ -102,6 +102,7 @@ venv/bin/cloudera-mcp --env-file conf/mcp/cloudera-mcp.env
 ```
 
 How to write the settings file is in [Settings](configuration.md); the ways to authenticate are in [Authentication](authentication.md).
+Instead of editing the values by hand, the [setup wizard](#setup) asks for them and writes the file.
 
 <a id="offline"></a>
 
@@ -136,10 +137,53 @@ app/mcp/deploy/install-bundle.sh
 ```
 
 - The script checks every file against the checksums packed with it, makes `venv`, installs the packages from `app/wheels`, and makes `conf/mcp`, `secrets`, `log` and `run`.
-- If there is no settings file yet, it copies the example to `conf/mcp/cloudera-mcp.env`. A settings file that is there is left as it is.
+- If there is no settings file yet, it copies the example to `conf/mcp/cloudera-mcp.env`. A settings file that is there is left as it is. Fill it in by hand, or with the [setup wizard](#setup).
 - It makes no account and registers no service. Go on with the [connection check](#check) and [running as a service](#service).
 - `--no-kerberos` leaves the `kerberos` package out, for a cluster reached with `BACKEND_AUTH=basic`.
 - To upgrade, stop the service, replace `app` with the newer bundle, and run the script again.
+
+<a id="setup"></a>
+
+## Setup wizard
+
+`cloudera-mcp setup` asks for the settings in order, tries each answer against the cluster as soon as it has it, and writes the settings file.
+The file is the one you would otherwise edit by hand, and the server reads it the same way. Nothing on the cluster is changed.
+
+```bash
+cd /opt/cloudera-mcp-chat
+venv/bin/cloudera-mcp setup
+```
+
+| Step | What it asks | What it tries on the spot |
+|---|---|---|
+| 1 | How the server connects to the cluster: the keytab, or a service account and its password | A ticket from the keytab. The principal is read from the keytab |
+| 2 | The cluster's CA certificates (the CA bundle) | That the file loads as a CA bundle |
+| 3 | How users sign in: a Knox token, a user name and password, a sign-in server | Knox's signing keys, the directory, the sign-in server's keys. One sign-in at the directory, if you offer an account |
+| 4 | The services: Impala, Ranger, Atlas, Semantic Search | Each service, as the server's own account |
+| 5 | A user who will use the server | That Impala, Ranger and Atlas let the server act for that user |
+| 6 | The port, whether clients on other machines connect, the TLS certificate. With a sign-in server, this server's address | That the certificate and its key belong together |
+| 7 | Whether the audit log and the server's ticket go to `log` and `run` | |
+| 8 | Whether to write the file | Everything once more, with the file as it was written |
+
+- Before the first question the wizard lists what to have ready: the keytab of the server's account (or a service account and its password), the host names of the services in use, and the user name of one person who will use the server.
+- Enter takes the answer shown in brackets, and a single `-` leaves a value empty. On a server that was set up before, the answers offered are what the file holds. A file the settings name that is gone, or that this account cannot read, is said and stays the answer offered: Enter asks again. Another path changes the setting, and `-` switches off what can be off: the CA bundle (the system's certificates are then used) and TLS. (`-` at the key of a certificate goes back to the certificate.) Only on a new site are the example file's own paths passed by without a word. There is no going back to an earlier question: go on, write the file in step 8, and run the wizard again. The settings written are then the ones offered.
+- Only the lines of the settings it asks about are changed. Comments and settings somebody set by hand stay, and the file as it was is kept beside the new one (`cloudera-mcp.env.<date>-<time>.bak`). The settings file keeps its mode, group and owner, so whoever could read it still can; a new file is its owner's only. If the server would not start with the file, the wizard says so before it asks whether to write. Before it asks, it lists the settings it will write; on a server that was set up before, the lines that change are marked.
+- A password is not shown as it is typed. The password of a service account (`BACKEND_AUTH=basic`) goes to `secrets/backend-password`: a new file only its owner can read, and never one that everybody can read. A password offered for the sign-in at the directory is sent once, and not again if it is refused. Before the service account's password goes to an address that is not https, the wizard asks.
+- The server's own sign-in is not repeated once it is refused, as failed sign-ins lock an account where the directory counts them. Until one service has taken it, a service account's password goes to one address at a time, and after a refusal it is sent nowhere until you type it again. Once a service has taken it, the password is right: a refusal at another service is shown as that service not accepting the account. A keytab the realm refuses is not tried at every service.
+- When the cluster does not take an answer, the wizard shows what answered and what that most likely means, and asks whether to answer again, keep the answer, or leave the service out.
+- At Knox's address the wizard looks for the usual topologies (`homepage`, `kt-kerberos`, `cdp-proxy-token`) and says whether their signing keys are the same; when they are, any of them can be chosen.
+- What the cluster still lacks is written out for the cluster's administrator with the names of this site filled in, and saved beside the settings file as `cluster-request.txt`. Most often it is the proxy user settings of "Preparing the cluster" above.
+- After the administrator has done that, run the wizard again: it offers to only check. The settings file is then not written, and `cluster-request.txt` is replaced with the result of that check. Without a user name the result says that acting for users was not checked, and not that everything passed. The same is said of signing in to Semantic Search, which takes a user's own credentials: the wizard never checks it.
+- Where the wizard cannot put what it writes, it says so and waits while you put that right from another terminal: the folder of the password file before the password is typed, the folder of an audit log the settings already name before the first question, and the folders of the audit log and of the server's ticket file in step 7. The wizard makes those folders when they are missing. Whether the server can write in a folder that is already there is not checked.
+- Stopping with Ctrl-C before the last question writes nothing.
+- Run it as the account the server runs as (`sudo -u <account> venv/bin/cloudera-mcp setup`): the checks then also show that this account can read the keytab and the other files. Run by root on a settings file another account owns, the wizard goes on as that account. Run by root on a file root owns, it goes on as root and says that it cannot tell what the server's account can read.
+- `--lang en` or `--lang ko` sets the language of the questions; without it the wizard asks. `--env-file` names another file to write.
+- A path is written as you give it. A link is not followed, so a link that is kept pointing at the certificate or keytab in use can be given. An address written with its scheme (`ldap://host`, `https://host`) is kept as written; a host name alone gets the service's usual scheme and port. The settings file itself cannot be a link: name the file it points to.
+- A check that went well is said in the language of the questions. What a service refused with is shown in the service's own words, which are English, with what it most likely means below it. Lines are folded to the width of the terminal, and to 100 columns at most; a path or an address is never broken. `cluster-request.txt` is 100 columns wide whatever the terminal, so the lines to copy from it stay whole. A longer answer is folded under what was asked.
+- The exit code is 0 when everything answered, 1 when something is left to put right or nothing was written, and 2 when the server would not start with the file.
+
+The wizard asks for what a new site has to decide. The other settings (limits, the ontology document, result policies, most of the sign-in server's)
+keep their defaults: for those, edit the file as [Settings](configuration.md) describes.
 
 <a id="check"></a>
 

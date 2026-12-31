@@ -96,7 +96,12 @@ def build(settings: Settings, checking: bool = False) -> Built:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="cloudera-mcp", description="Multi-user MCP server for Cloudera")
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["setup"]:   # the questions that write the settings file; everything below reads it
+        from .wizard import main as setup
+        return setup(argv[1:])
+    parser = argparse.ArgumentParser(prog="cloudera-mcp", description="Multi-user MCP server for Cloudera",
+                                     epilog="`cloudera-mcp setup` asks for the settings, tries them against the cluster and writes the file.")
     parser.add_argument("--env-file", default=os.getenv("CLOUDERA_MCP_ENV_FILE", ""), help="file with KEY=VALUE settings")
     parser.add_argument("--check", action="store_true", help="check the settings and ask each service whether it answers, then exit")
     parser.add_argument("--check-user", default="", metavar="USER",

@@ -94,10 +94,11 @@ clients/     서비스 접속: impala, rest(Ranger·Atlas), semantic_search
 sql/         조회문 확인(guard), NOT IN 보정(not_in)
 policies/    결과 정책: base, small_count, masks
 tools/       도구: toolbox, impala, ranger, atlas, semantic_search
+wizard/      `cloudera-mcp setup`: 질문(flow), 문장(texts), 설정 파일(envfile), 클러스터 확인(cluster)
 ```
 
 서비스를 하나 더할 때는 `clients/`와 `tools/`에 그 서비스 이름의 파일을 하나씩 만들고, `settings.py`에 설정을,
-`server.py`, `tools/__init__.py`, `diagnose.py`에 등록을 더합니다. 설정은 예시 파일에도 적습니다.
+`server.py`, `tools/__init__.py`, `diagnose.py`에 등록을 더합니다. 설정은 예시 파일에도 적고, 설정 위저드가 묻게 합니다(`wizard/flow.py`).
 서비스 이름을 적어 둔 목록이 세 곳 더 있습니다. `docgen/tools.py`의 `SERVICES`, `examples/check_as_user.py`의 `SERVICES`, `tests/test_naming.py`의 서비스 파일 목록입니다.
 
 ### 도구 명세 만들기

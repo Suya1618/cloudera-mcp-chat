@@ -25,7 +25,10 @@ class Finding(NamedTuple):
 
 
 def _short(exc: Exception) -> str:
-    return " ".join(str(exc).split())[:300]
+    """What went wrong, in one line of 300 letters at most. A longer sentence keeps both ends: a library begins with
+    the address it asked and ends with the cause."""
+    text = " ".join(str(exc).split())
+    return text if len(text) <= 300 else f"{text[:140]} ... {text[-155:]}"
 
 
 def _name(account: str) -> str:

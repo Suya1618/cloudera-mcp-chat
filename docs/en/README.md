@@ -17,7 +17,7 @@ MCP client ──(Knox token, LDAP user name and password, or sign-in server tok
 
 | Page | What it covers |
 |---|---|
-| [Installing and running](install.md) | Preparing the cluster, installing, the connection check, checking as a user, running as a service, upgrading |
+| [Installing and running](install.md) | Preparing the cluster, installing, the setup wizard, the connection check, checking as a user, running as a service, upgrading |
 | [Authentication](authentication.md) | Caller authentication and cluster authentication, the sign-in server (OAuth) |
 | [Connecting clients](clients.md) | The address and the MCP revisions, Knox tokens, Claude Code, the stdio bridge |
 | [Settings](configuration.md) | The settings file, protective limits, query limits, switching tools off |

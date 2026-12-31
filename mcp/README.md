@@ -94,10 +94,11 @@ clients/     reaching the services: impala, rest (Ranger and Atlas), semantic_se
 sql/         checking a statement (guard), the NOT IN correction (not_in)
 policies/    result policies: base, small_count, masks
 tools/       the tools: toolbox, impala, ranger, atlas, semantic_search
+wizard/      `cloudera-mcp setup`: the questions (flow), their sentences (texts), the settings file (envfile), the cluster (cluster)
 ```
 
 To add a service, make one file named after the service in `clients/` and one in `tools/`, add its settings to `settings.py`,
-and register it in `server.py`, `tools/__init__.py` and `diagnose.py`. Write the settings in the example file as well.
+and register it in `server.py`, `tools/__init__.py` and `diagnose.py`. Write the settings in the example file as well, and let the setup wizard ask for them (`wizard/flow.py`).
 Three lists name the services too: `SERVICES` in `docgen/tools.py`, `SERVICES` in `examples/check_as_user.py`, and the lists of service files in `tests/test_naming.py`.
 
 ### Generating the tool reference

@@ -44,6 +44,23 @@ def env_value(written: str) -> str:
     return re.sub(r"(^|\s)#.*$", "", value).rstrip()
 
 
+def _not_there(name: str, path: str, folder: bool = False) -> str:
+    """What to say of a file (or a folder) a setting names when it is not there: nothing when it is. One inside a
+    folder this account may not enter is a setting to put right like the others, though pathlib raises for it."""
+    try:
+        if Path(path).is_dir() if folder else Path(path).is_file():
+            return ""
+    except OSError as exc:
+        return f"{name}: this account cannot look at it ({exc.strerror}): {path}"
+    return f"{name}: the folder does not exist: {path}" if folder else f"{name} not found: {path}"
+
+
+class _Unread(str):
+    """The empty value of a secret whose file could not be read, with what to say of it. The file is read once, when
+    the settings are made (it may be a pipe); `check()` says what went wrong then."""
+    problem = ""
+
+
 def _str(name: str, default: str = "") -> str:
     return os.getenv(name, default).strip()
 
@@ -80,9 +97,18 @@ def _base_url(name: str, *suffixes: str) -> str:
 def _secret(name: str) -> str:
     """Read NAME, or the contents of the file named by NAME_FILE."""
     file_path = _str(f"{name}_FILE")
-    if file_path:
+    if not file_path:
+        return os.getenv(name, "")
+    unread = _Unread()      # check() says so, with the other settings to put right
+    try:
         return Path(file_path).read_text().strip()
-    return os.getenv(name, "")
+    except FileNotFoundError:
+        unread.problem = f"{name}_FILE not found: {file_path}"
+    except OSError as exc:
+        unread.problem = f"{name}_FILE: this account cannot read it ({exc.strerror}): {file_path}"
+    except ValueError:
+        unread.problem = f"{name}_FILE: it is not a text file: {file_path}"
+    return unread
 
 
 @dataclass
@@ -255,31 +281,35 @@ class Settings:
             if not self.public_url:
                 problems.append("CALLER_AUTH=oauth needs MCP_PUBLIC_URL: clients find the sign-in server from it, "
                                 "and a token must have been issued for it")
-            if self.oauth_jwks_file and not Path(self.oauth_jwks_file).is_file():
-                problems.append(f"OAUTH_JWKS_FILE not found: {self.oauth_jwks_file}")
+            if self.oauth_jwks_file and (problem := _not_there("OAUTH_JWKS_FILE", self.oauth_jwks_file)):
+                problems.append(problem)
             if self.oauth_user_map_file:
                 try:
                     load_user_map(self.oauth_user_map_file)
                 except ValueError as exc:
                     problems.append(str(exc))
+        # A password file that is named and cannot be read stops the server whichever way it signs in, as it always
+        # did: a line left over is put right, not passed by.
+        if unread := getattr(self.backend_password, "problem", ""):
+            problems.append(unread)
         if self.backend_auth == "kerberos":
             if not self.krb_keytab:
                 problems.append("BACKEND_AUTH=kerberos needs KRB_KEYTAB")
-            elif not Path(self.krb_keytab).is_file():
-                problems.append(f"KRB_KEYTAB not found: {self.krb_keytab}")
+            elif problem := _not_there("KRB_KEYTAB", self.krb_keytab):
+                problems.append(problem)
             if not self.krb_principal:
                 problems.append("BACKEND_AUTH=kerberos needs KRB_PRINCIPAL")
         elif self.backend_auth == "basic":
-            if not (self.backend_user and self.backend_password):
+            if not self.backend_user or not (self.backend_password or unread):
                 problems.append("BACKEND_AUTH=basic needs BACKEND_USER and BACKEND_PASSWORD (or BACKEND_PASSWORD_FILE)")
         else:
             problems.append("BACKEND_AUTH must be kerberos or basic")
         if bool(self.tls_cert) != bool(self.tls_key):
             problems.append("Set both MCP_TLS_CERT and MCP_TLS_KEY, or neither")
-        if self.ca_bundle and not Path(self.ca_bundle).is_file():
-            problems.append(f"CA_BUNDLE not found: {self.ca_bundle}")
-        if self.audit_log and not Path(self.audit_log).parent.is_dir():
-            problems.append(f"AUDIT_LOG: the folder does not exist: {Path(self.audit_log).parent}")
+        if self.ca_bundle and (problem := _not_there("CA_BUNDLE", self.ca_bundle)):
+            problems.append(problem)
+        if self.audit_log and (problem := _not_there("AUDIT_LOG", str(Path(self.audit_log).parent), folder=True)):
+            problems.append(problem)
         for old, new in RENAMED_SETTINGS.items():
             if _str(old):
                 problems.append(f"{old} is now called {new}: change the name in the settings file")
