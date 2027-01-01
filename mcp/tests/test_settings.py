@@ -53,6 +53,9 @@ def test_ldap_without_tls_warns_when_exposed(monkeypatch):
     monkeypatch.setenv("CALLER_AUTH", "ldap")
     monkeypatch.setenv("MCP_HOST", "0.0.0.0")
     assert any("clear text" in w for w in Settings().warnings())
+    for local in ("127.0.0.1", "localhost", "::1"):          # this machine only, by any of its names
+        monkeypatch.setenv("MCP_HOST", local)
+        assert not any("clear text" in w for w in Settings().warnings())
 
 
 def test_a_setting_under_its_old_name_stops_the_server_and_names_the_new_one(monkeypatch):

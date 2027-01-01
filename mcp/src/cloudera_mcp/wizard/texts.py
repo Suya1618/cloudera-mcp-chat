@@ -264,7 +264,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "serving.title": {"en": "How clients connect to the server", "ko": "클라이언트가 서버에 접속하는 방법"},
     "serving.port": {"en": "The port the server listens on", "ko": "서버가 접속을 받는 포트"},
     "serving.remote": {"en": "Will clients on other machines connect?", "ko": "다른 장비의 클라이언트가 접속하나요?"},
-    "serving.local": {"en": "  The server listens on this machine only (127.0.0.1).", "ko": "  서버는 이 장비 안에서 오는 접속만 받습니다 (127.0.0.1)."},
+    "serving.local": {"en": "  The server listens on this machine only ({host}).", "ko": "  서버는 이 장비 안에서 오는 접속만 받습니다 ({host})."},
     "serving.cert": {"en": "The server's TLS certificate file (PEM). Enter - for none", "ko": "서버의 TLS 인증서 파일(PEM). 없으면 - 입력"},
     "serving.key": {"en": "The certificate's private key file (PEM)", "ko": "인증서의 개인 키 파일(PEM)"},
     "serving.key_needed": {"en": "  A certificate is used with its key. The certificate is asked for again: enter - there to serve without TLS.",

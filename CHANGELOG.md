@@ -12,6 +12,16 @@ What changed in the MCP server (`cloudera-mcp`). The web chat (`cloudera-chat`) 
 
 Which changes raise the first number is in "Naming rules and promises" of [mcp/README.md](mcp/README.md).
 
+## 2.1.1 (not released yet)
+
+Nothing to do when upgrading.
+
+- **Setup wizard: Enter no longer changes Knox's address or `MCP_HOST`.** Going through the questions again on a server that was set up before, a Knox address written without a port was given `:8443`, and `MCP_HOST=::1` (or `localhost`) became `127.0.0.1`. Both now stay as the file has them. The wizard did mark these lines as changed in the list it shows before it writes.
+- **Setup wizard: a ticket folder that cannot be made is said right after step 1.** It was said in step 7, after the questions in between.
+- **A place the server cannot write in.** An audit log that cannot be opened for writing, and a home folder in which the ticket's folder cannot be made where `KRB_CCACHE` is not set, are named as settings to put right, when the server starts and in `--check`. The server did not start before either, but ended in a traceback. The wizard does not look at these: it may be run by another account than the server's.
+- **`MCP_HOST=::1` is this machine only.** The server no longer warns that passwords cross the network in clear text when it listens on `::1` without TLS.
+- **Docs.** The wizard's page says what the wizard does in five more places: the exit codes, where the password file goes outside the standard layout, a password file that is gone, when the wizard asks before a password goes out unencrypted, and what Enter does in step 7. "Connection check" says to run `--check` as the server's account: with `AUDIT_LOG` set, a check run by root leaves an audit log the server cannot write.
+
 ## 2.1.0 (2026-12-31)
 
 Nothing to do when upgrading: the server and the settings file work as before.

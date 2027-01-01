@@ -1,5 +1,6 @@
 """`cloudera-mcp setup`: what it asks, what it tries against the cluster, what it writes, and what it leaves alone."""
 import datetime
+import logging
 import os
 import re
 import shutil
@@ -1480,7 +1481,7 @@ def test_a_folder_the_wizard_cannot_write_to_is_said_when_it_is_known(home):
     assert done.code == 2 and f"cannot write to {home / 'dangling'}" in done.text
     assert flow.in_the_way(home / "new/deeper/file") is None and flow.in_the_way(path / "under-a-file") == path
     # a folder that is there is taken as it is: the wizard makes log/ and run/ only when they are missing, and writes
-    # nothing in them. Whether the server can write there is not looked at, by the wizard or by the server's --check.
+    # nothing in them. Whether the server can write there the server says itself, when it starts and in --check.
     (home / "log").mkdir()
     (home / "log").chmod(0o500)
     try:
@@ -1638,6 +1639,115 @@ def test_a_service_that_goes_away_when_asked_for_a_user_is_not_put_down_to_the_p
     sheet = path.with_name("cluster-request.txt").read_text()
     assert done.code == 1 and "Impala does not allow the server to impersonate users" in sheet and "Checked: Impala impala2.corp.test:28000 (for kim)" in sheet
     assert "Not allowed yet by: Impala." in done.text and "Did not answer when asked" not in done.text
+
+
+def test_enter_keeps_what_a_site_in_use_wrote(home):
+    """Enter gave a Knox address written without a port Knox's usual one, and made 127.0.0.1 of ::1."""
+    path = home / "conf/mcp/cloudera-mcp.env"
+    assert run(path, [*BACKEND, *TRUST, *CALLERS, *SERVICES, "kim", *SERVING, "n", *WRITE]).code == 0          # log/ and run/: no
+    text = path.read_text()
+    assert text.count("https://knox1.corp.test:8443/gateway/") == 1 and text.count("MCP_HOST=127.0.0.1") == 1
+    path.write_text(text.replace("https://knox1.corp.test:8443/gateway/", "https://knox1.corp.test/gateway/").replace("MCP_HOST=127.0.0.1", "MCP_HOST=::1"))
+    first = envfile.values(path.read_text())
+    assert "AUDIT_LOG" not in first and "KRB_CCACHE" not in first and first["MCP_HOST"] == "::1"
+    start = ["2", "", "", "", ""]          # ask again; Kerberos; keytab; bundle; Knox and LDAP
+    rest = [*[""] * 4, *[""] * 8, "kim", "", "", "n", ""]          # the directory; the services; the user; port; this machine only; log/ and run/: no; write
+    done = run(path, [*start, "", "", *rest])          # Knox's address and the topology as they are offered
+    assert done.code == 0 and not done.left, done.text
+    assert envfile.values(path.read_text()) == first and "(changed)" not in done.text and "(new)" not in done.text
+    assert "[knox1.corp.test:443]" in done.text and "this machine only (::1)" in done.text
+    # another topology at the same address: the address stays as the file writes it
+    done = run(path, [*start, "", "kt-kerberos", *rest])
+    assert done.code == 0 and not done.left, done.text
+    assert envfile.values(path.read_text())["KNOX_JWKS_URL"] == "https://knox1.corp.test/gateway/kt-kerberos/knoxtoken/api/v1/jwks.json"
+    # a host typed alone gets Knox's usual port, as on a new site
+    done = run(path, [*start, "knox2.corp.test", "", *rest])
+    assert done.code == 0 and not done.left, done.text
+    assert envfile.values(path.read_text())["KNOX_JWKS_URL"] == "https://knox2.corp.test:8443/gateway/kt-kerberos/knoxtoken/api/v1/jwks.json"
+    # clients on other machines, and then not any more: the address that took them all does not stay
+    assert run(path, [*start, "", "", *[""] * 4, *[""] * 8, "kim", "", "y", "-", "n", ""]).code == 0 and envfile.values(path.read_text())["MCP_HOST"] == "0.0.0.0"
+    done = run(path, [*start, "", "", *[""] * 4, *[""] * 8, "kim", "", "n", "n", ""])
+    assert done.code == 0 and not done.left and envfile.values(path.read_text())["MCP_HOST"] == "127.0.0.1", done.text
+    # log/ and run/ are offered wherever they are not set: Enter takes them, and the list before the writing marks them
+    assert "AUDIT_LOG" not in envfile.values(path.read_text())
+    done = run(path, [*start, "", "", *[""] * 4, *[""] * 8, "kim", "", "", "", ""])
+    assert done.code == 0 and not done.left, done.text
+    assert f"AUDIT_LOG={home / 'log/mcp-audit.jsonl'}   (new)" in done.text and f"KRB_CCACHE={home / 'run/krb5cc_mcp'}   (new)" in done.text
+
+
+def test_a_sign_in_changed_to_kerberos_gets_a_place_for_its_ticket(home):
+    """The place is offered wherever it is not set, and Enter takes it. A file does not say whether the site left it out
+    or was never asked, and without it the ticket goes under the account's home: the account the manual describes
+    cannot write there, and the server does not start."""
+    path = home / "conf/mcp/cloudera-mcp.env"
+    answers = ["2", "svc_mcp", *TRUST, *BASIC_CALLERS, *SERVICES, "kim", *SERVING, *FILES, *WRITE]
+    assert run(path, answers, Made(password="right-one"), secrets=["right-one"]).code == 0
+    assert "KRB_CCACHE" not in envfile.values(path.read_text()) and "AUDIT_LOG" in envfile.values(path.read_text())
+    again = ["2", "1", "", "", *[""] * 7, *[""] * 8, "kim", "", "", "", ""]          # ask again; Kerberos; the keytab; the bundle; the rest as it is; run/; write
+    done = run(path, again)
+    assert done.code == 0 and not done.left, done.text
+    assert envfile.values(path.read_text())["KRB_CCACHE"] == str(home / "run/krb5cc_mcp") and f"KRB_CCACHE={home / 'run/krb5cc_mcp'}   (new)" in done.text
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root writes anywhere")
+def test_a_ticket_folder_that_cannot_be_made_is_said_after_the_first_step(home):
+    """It was said at step 7, after every answer in between."""
+    path = home / "conf/mcp/cloudera-mcp.env"
+    assert run(path, a_site()).code == 0
+    closed, ticket = home / "closed", f"KRB_CCACHE={home / 'run/krb5cc_mcp'}"
+    closed.mkdir()
+    assert path.read_text().count(ticket) == 1
+    path.write_text(path.read_text().replace(ticket, f"KRB_CCACHE={closed}/var/krb5cc"))
+    written = path.read_text()
+    closed.chmod(0o500)
+    try:
+        done = run(path, ["2", "", "", "n"])          # ask again; Kerberos; the keytab; do not look again
+        assert done.code == 2 and f"This file goes there: {closed}/var/krb5cc" in done.text, done.text
+        assert "[1/8]" in done.text and "[2/8]" not in done.text and path.read_text() == written
+        # A site that signs in with a password has no ticket file: a line left over is not looked at, and is switched off
+        shutil.copy(EXAMPLE, path)
+        answers = ["2", "svc_mcp", *TRUST, *BASIC_CALLERS, *SERVICES, "kim", *SERVING, *FILES, *WRITE]
+        assert run(path, answers, Made(password="right-one"), secrets=["right-one"]).code == 0
+        path.write_text(path.read_text() + f"KRB_CCACHE={closed}/var/krb5cc\n")
+        again = ["2", "", "", "", "", *[""] * 7, *[""] * 8, "kim", "", "", ""]          # ask again; a password; the account; keep the password; the rest as it is
+        done = run(path, again, Made(password="right-one"))
+    finally:
+        closed.chmod(0o700)
+    assert done.code == 0 and not done.left and "cannot write here" not in done.text, done.text
+    assert "KRB_CCACHE" not in envfile.values(path.read_text()) and "# KRB_CCACHE   (switched off)" in done.text
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root writes anywhere")
+def test_a_place_the_server_cannot_write_in_stops_it_with_a_sentence(home, monkeypatch, caplog):
+    """A log/ that is there and closed to the server's account ended in a traceback, when the server started and in
+    --check: so did a home folder the ticket's own folder cannot be made in, where no KRB_CCACHE is set. The wizard
+    does not look at these (it may be run by another account than the server's): the server says it."""
+    closed = home / "closed"
+    basic = {"CALLER_AUTH": "ldap", "LDAP_URL": "ldaps://ipa1.corp.test", "LDAP_USER_DN_PATTERN": "uid={user},dc=corp,dc=test", "IMPALA_HOSTS": "impala1.corp.test",
+             "BACKEND_AUTH": "basic", "BACKEND_USER": "svc_mcp", "BACKEND_PASSWORD": "s3cret", "AUDIT_LOG": str(closed / "mcp-audit.jsonl")}
+    kerberos = {name: value for name, value in basic.items() if name not in ("BACKEND_USER", "BACKEND_PASSWORD", "AUDIT_LOG")}
+    kerberos.update(BACKEND_AUTH="kerberos", KRB_KEYTAB=str(home / "secrets/mcpclient.keytab"), KRB_PRINCIPAL="mcpclient@CORP.TEST")
+    for name in {**basic, **kerberos, "KRB_CCACHE": ""}:          # what the shell exports does not stand in for the file's
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("HOME", str(closed))          # the account's home: a file does not override what the process was started with
+    monkeypatch.setattr(server_module.diagnose, "run", lambda *more, **named: pytest.fail("the cluster was asked"))
+    env, before, audit = home / "server.env", dict(os.environ), logging.getLogger("cloudera_mcp.audit")
+    passes_on = audit.propagate
+    closed.mkdir(mode=0o500)
+    try:
+        for values in (basic, kerberos):
+            assert flow.problems_of(values, set(flow.MANAGED)) == []          # not a thing the settings can say without writing
+            env.write_text("".join(f"{name}={value}\n" for name, value in values.items()))
+            try:
+                assert server_module.main(["--env-file", str(env), "--check"]) == 2          # no traceback
+            finally:          # what the server read from the file does not stay, for the next one or for the tests after this
+                os.environ.clear()
+                os.environ.update(before)
+    finally:
+        closed.chmod(0o700)
+        audit.propagate = passes_on
+    assert f"configuration: AUDIT_LOG: the file cannot be opened for writing (Permission denied): {closed / 'mcp-audit.jsonl'}" in caplog.text
+    assert f"configuration: KRB_CCACHE is not set, and the folder the ticket goes to without it cannot be made (Permission denied): {closed / '.cloudera-mcp'}" in caplog.text
 
 
 def test_setup_is_a_word_of_the_same_command(monkeypatch):

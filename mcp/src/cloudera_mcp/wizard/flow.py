@@ -140,7 +140,7 @@ def in_the_way(path: Path, folder: bool = False) -> Path | None:
     above = path if folder else path.parent
     while not os.path.lexists(above) and above != above.parent:
         above = above.parent
-    if above != path and os.path.isdir(above) and os.access(above, os.W_OK | os.X_OK):
+    if os.path.isdir(above) and os.access(above, os.W_OK | os.X_OK):
         return None
     return above
 
@@ -414,12 +414,6 @@ class Wizard:
             if not self.t.yes("write.no_room_again", True):
                 raise OSError(self.words("write.no_room_stop", folder=blocked))
 
-    def rooms(self) -> None:
-        """The folders of the audit log and of the server's ticket file, as the settings stand."""
-        for name in ("AUDIT_LOG", "KRB_CCACHE"):
-            if self.values.get(name):
-                self.room(self.values[name], folder=True)
-
     # ── trying an answer against the cluster ────────────────────────────────────────────────
     def settings(self, *names: str, **more: str) -> Settings:
         """The settings for one question to the cluster: what the file carries, how the server signs in, and the
@@ -565,10 +559,12 @@ class Wizard:
                     self.t.say("delegation.about", account=self.account())
                     self.user()
                 return self.check(self.base)
-        if self.values.get("AUDIT_LOG"):      # no question changes it: looked at before the first one. The ticket file's is looked at
-            self.room(self.values["AUDIT_LOG"], folder=True)      # in step 7, once step 1 has said whether there is one
+        if self.values.get("AUDIT_LOG"):      # no question changes it: looked at before the first one
+            self.room(self.values["AUDIT_LOG"], folder=True)
         self.t.say("intro.ready")
         self.backend()
+        if self.values.get("KRB_CCACHE"):      # the ticket file's, once step 1 has said that there is one
+            self.room(self.values["KRB_CCACHE"], folder=True)
         self.trust()
         self.callers()
         self.services()
@@ -707,7 +703,10 @@ class Wizard:
             return      # an address of another shape than the wizard makes: somebody wrote it out, and it stays
         while True:
             was = KNOX_KEYS.match(values.get("KNOX_JWKS_URL", ""))
-            self.knox = self.address("knox.address", was["address"] if was else self.knox, 8443)
+            offered = was["address"] if was else self.knox
+            if was and (parts := located(offered)) and not parts["port"]:
+                offered += ":443"      # written without a port it is https's own, and Enter keeps that: only a host typed alone gets Knox's usual port
+            self.knox = self.address("knox.address", offered, 8443)
             found = self.cluster.knox_topologies(self.knox, values.get("CA_BUNDLE", ""))
             names = list(found or {})
             if names:
@@ -717,7 +716,8 @@ class Wizard:
             elif found is not None:      # Knox answered, and has none of them: an address that did not answer says nothing of the names
                 t.say("knox.none_found", names=", ".join(KNOX_TOPOLOGIES))
             topology = self.needed("knox.topology", (was["topology"] if was else "") or (names[0] if names else ""))
-            values["KNOX_JWKS_URL"] = f"https://{self.knox}/gateway/{topology}/knoxtoken/api/v1/jwks.json"
+            address = was["address"] if was and self.knox == offered else self.knox      # not changed: as the file writes it
+            values["KNOX_JWKS_URL"] = f"https://{address}/gateway/{topology}/knoxtoken/api/v1/jwks.json"
             t.write(f"  KNOX_JWKS_URL={values['KNOX_JWKS_URL']}")
             if answers():
                 return
@@ -923,8 +923,8 @@ class Wizard:
             values["MCP_HOST"] = was if was not in LOCAL else "0.0.0.0"
             self.certificate()
         else:
-            values["MCP_HOST"] = "127.0.0.1"
-            t.say("serving.local")
+            values["MCP_HOST"] = was if was and was in LOCAL else "127.0.0.1"      # ::1 or localhost stays as the file writes it
+            t.say("serving.local", host=values["MCP_HOST"])
         if "oauth" in values["CALLER_AUTH"].split(","):
             # The address the sign-in server's tokens are issued for. It is asked for here, where the port is known.
             before = values.get("MCP_PUBLIC_URL", "")
@@ -955,9 +955,8 @@ class Wizard:
     def files(self) -> None:
         t, values = self.t, self.values
         self.step(7, "files.title")
-        if not self.home:
+        if not self.home:      # what the file names was looked at when the run began
             t.say("files.no_home")
-            self.rooms()
             return
         standard = {"AUDIT_LOG": str(self.home / "log" / "mcp-audit.jsonl")}
         if values["BACKEND_AUTH"] == "kerberos":
@@ -966,9 +965,13 @@ class Wizard:
         for name in standard:
             if name not in unset:
                 t.write(f"  {name}={values[name]}")
+        # Offered wherever one is not set, on a site in use as well: a file does not say whether the site left the place
+        # out or was never asked (a sign-in changed to Kerberos in this run, a file filled in by hand), and a server
+        # without a place for its ticket does not start under the account the manual describes. Step 8 marks them new.
         if unset and t.yes("files.standard", True, home=self.home):
             values.update(unset)
-        self.rooms()
+            for place in unset.values():      # what the file named before was looked at when the run began
+                self.room(place, folder=True)
 
     def write(self) -> str:
         """Shows what will be written, and writes it when the person says so. The text written, or nothing."""

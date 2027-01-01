@@ -339,7 +339,7 @@ class Settings:
         if "knox" in self.caller_auth and not self.knox_audience:
             notes.append("KNOX_AUDIENCE is empty: any token this Knox issued is accepted, whatever it was issued for. "
                          "Set it if the issuing topology puts an audience in its tokens.")
-        if "ldap" in self.caller_auth and not self.tls_enabled and self.host not in {"127.0.0.1", "localhost"}:
+        if "ldap" in self.caller_auth and not self.tls_enabled and self.host not in {"127.0.0.1", "localhost", "::1"}:
             notes.append("LDAP caller auth without TLS sends passwords in clear text. Set MCP_TLS_CERT/MCP_TLS_KEY or front with a TLS proxy.")
         if "oauth" in self.caller_auth and self.semantic_search:
             notes.append("Semantic Search is not open to callers who sign in with OAUTH_ISSUER: their token was issued for "

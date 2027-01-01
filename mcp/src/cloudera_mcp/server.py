@@ -50,7 +50,12 @@ class Built(NamedTuple):
 
 def build(settings: Settings, checking: bool = False) -> Built:
     # A check keeps its ticket apart, so that running one beside a live server does not take the server's ticket away.
-    kerberos = KerberosIdentity(settings, ".check" if checking else "") if settings.backend_auth == "kerberos" else None
+    try:
+        kerberos = KerberosIdentity(settings, ".check" if checking else "") if settings.backend_auth == "kerberos" else None
+    except OSError as exc:      # without KRB_CCACHE the ticket goes under the account's home, and that folder could not be made
+        place = os.path.join(os.path.expanduser("~"), ".cloudera-mcp")      # as KerberosIdentity names it
+        raise ValueError(f"KRB_CCACHE is not set, and the folder the ticket goes to without it cannot be made "
+                         f"({exc.strerror or exc}): {place}") from None
     impala = Impala(settings, kerberos) if settings.impala_hosts else None
     http = ClusterHttp(settings, kerberos) if (settings.ranger_url or settings.atlas_url) else None
     search = SemanticSearch(settings) if settings.semantic_search else None
@@ -65,7 +70,10 @@ def build(settings: Settings, checking: bool = False) -> Built:
     mcp = MCPServer("cloudera-mcp", instructions=instructions, version=__version__, log_level=None, subscriptions=False)
     site_policies = policies.load(settings.policy_file)
     log.info("result policies: %s", ", ".join(site_policies.names) or "none")
-    audit = AuditLog(settings)
+    try:
+        audit = AuditLog(settings)
+    except OSError as exc:      # a log folder closed to this account, a folder where the file belongs: said as a setting to put right
+        raise ValueError(f"AUDIT_LOG: the file cannot be opened for writing ({exc.strerror or exc}): {settings.audit_log}") from None
     tools = register(mcp, settings, impala, http, site_policies, search, audit).registered
     authenticator = Authenticator(settings)
 
