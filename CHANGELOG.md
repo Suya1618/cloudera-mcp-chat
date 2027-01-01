@@ -12,7 +12,7 @@ What changed in the MCP server (`cloudera-mcp`). The web chat (`cloudera-chat`) 
 
 Which changes raise the first number is in "Naming rules and promises" of [mcp/README.md](mcp/README.md).
 
-## 2.1.1 (not released yet)
+## 2.1.1 (2027-01-01)
 
 Nothing to do when upgrading.
 

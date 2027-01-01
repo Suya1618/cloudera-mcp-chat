@@ -119,7 +119,7 @@ mcp/deploy/make-bundle.sh                                     # RHEL 8 계열, x
 mcp/deploy/make-bundle.sh --image almalinux:9 --python 3.12   # 다른 시스템, 다른 Python
 ```
 
-- 파일은 `dist/`에 생기고, `cloudera-mcp-2.1.0-el8-x86_64-py311.tar.gz`처럼 무엇을 위한 것인지가 이름에 들어갑니다. 체크섬 파일이 옆에 생깁니다.
+- 파일은 `dist/`에 생기고, `cloudera-mcp-2.1.1-el8-x86_64-py311.tar.gz`처럼 무엇을 위한 것인지가 이름에 들어갑니다. 체크섬 파일이 옆에 생깁니다.
 - 묶음 하나는 한 종류의 서버에 맞습니다. 시스템 계열, CPU, Python 버전이 같아야 합니다. Python이나 CPU가 다르면 스크립트가 설치를 거절합니다.
 - 패키지는 그 시스템의 컨테이너(`--image`) 안에서 모읍니다. `kerberos` 패키지를 거기서 컴파일하므로 서버에는 컴파일러와 헤더 패키지가 필요 없습니다.
 - RHEL 8 계열용으로 만든 묶음은 Python이 같으면 RHEL 9 계열에도 설치됩니다(AlmaLinux 8.10과 9.9에서 해 봄).
@@ -131,8 +131,8 @@ mcp/deploy/make-bundle.sh --image almalinux:9 --python 3.12   # 다른 시스템
 
 ```bash
 mkdir -p /opt/cloudera-mcp-chat && cd /opt/cloudera-mcp-chat
-tar -xzf cloudera-mcp-2.1.0-el8-x86_64-py311.tar.gz
-mv cloudera-mcp-2.1.0-el8-x86_64-py311 app
+tar -xzf cloudera-mcp-2.1.1-el8-x86_64-py311.tar.gz
+mv cloudera-mcp-2.1.1-el8-x86_64-py311 app
 app/mcp/deploy/install-bundle.sh
 ```
 

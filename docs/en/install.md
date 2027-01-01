@@ -119,7 +119,7 @@ mcp/deploy/make-bundle.sh                                     # RHEL 8 family, x
 mcp/deploy/make-bundle.sh --image almalinux:9 --python 3.12   # another system, another Python
 ```
 
-- The file is written to `dist/` and named after what it is for, as in `cloudera-mcp-2.1.0-el8-x86_64-py311.tar.gz`. Its checksum is written beside it.
+- The file is written to `dist/` and named after what it is for, as in `cloudera-mcp-2.1.1-el8-x86_64-py311.tar.gz`. Its checksum is written beside it.
 - A bundle fits one kind of server: the system family, the CPU and the Python version have to match. The script refuses to install on another Python or CPU.
 - The packages are collected inside a container of that system (`--image`). The `kerberos` package is compiled there, so the server needs no compiler and no header packages.
 - A bundle made for the RHEL 8 family also installs on the RHEL 9 family with the same Python (tried on AlmaLinux 8.10 and 9.9).
@@ -131,8 +131,8 @@ mcp/deploy/make-bundle.sh --image almalinux:9 --python 3.12   # another system, 
 
 ```bash
 mkdir -p /opt/cloudera-mcp-chat && cd /opt/cloudera-mcp-chat
-tar -xzf cloudera-mcp-2.1.0-el8-x86_64-py311.tar.gz
-mv cloudera-mcp-2.1.0-el8-x86_64-py311 app
+tar -xzf cloudera-mcp-2.1.1-el8-x86_64-py311.tar.gz
+mv cloudera-mcp-2.1.1-el8-x86_64-py311 app
 app/mcp/deploy/install-bundle.sh
 ```
 
