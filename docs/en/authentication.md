@@ -22,6 +22,7 @@ The server settles two things separately. Caller authentication is how it finds 
 - How to give the credentials in a client is in [Connecting clients](clients.md).
 - Left unset, `CALLER_AUTH` is `knox` and `BACKEND_AUTH` is `kerberos`. The settings of each way (`KNOX_*`, `LDAP_*`, `KRB_*`, `BACKEND_*`) are explained in [The other settings](configuration.md#other).
 - When `ALLOWED_USERS` is set, a user who is not in it gets HTTP 403 after signing in.
+- `BACKEND_AUTH=basic` has been run against one cluster, which uses Kerberos: Impala, Ranger and Atlas took the service account's password. Acting for a user was seen refused only, as that account had no proxy user settings. Whether Ranger and Atlas let an account that signs in with a password act for a user has not been seen: check it with `--check-user` on your cluster.
 
 <a id="oauth"></a>
 

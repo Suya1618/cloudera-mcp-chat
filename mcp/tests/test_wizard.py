@@ -1750,6 +1750,59 @@ def test_a_place_the_server_cannot_write_in_stops_it_with_a_sentence(home, monke
     assert f"configuration: KRB_CCACHE is not set, and the folder the ticket goes to without it cannot be made (Permission denied): {closed / '.cloudera-mcp'}" in caplog.text
 
 
+def test_outside_the_standard_layout_step_7_names_what_it_leaves(home, tmp_path_factory):
+    """It said that AUDIT_LOG and KRB_CCACHE stay as they are. With a password there is no ticket file, and step 1
+    switches off a KRB_CCACHE line that was left in the file."""
+    bundle, keytab = str(home / "conf/ca-bundle.pem"), str(home / "secrets/mcpclient.keytab")
+    with_password = ["2", "svc_mcp", bundle, *BASIC_CALLERS, *SERVICES, "kim", *SERVING, *WRITE]          # no question in step 7
+    with_keytab = ["", keytab, bundle, *CALLERS, *SERVICES, "kim", *SERVING, *WRITE]
+    expected = {("password", "en"): "so AUDIT_LOG stays as it is.", ("password", "ko"): "있지 않아 AUDIT_LOG는 그대로 둡니다.",
+                ("keytab", "en"): "so these stay as they are: AUDIT_LOG, KRB_CCACHE.", ("keytab", "ko"): "있지 않아 AUDIT_LOG, KRB_CCACHE는 그대로 둡니다."}
+    for (kind, language), sentence in expected.items():
+        path = tmp_path_factory.mktemp("elsewhere") / "cloudera-mcp.env"          # no home folder around it
+        shutil.copy(EXAMPLE, path)
+        if kind == "password":
+            done = run(path, with_password, Made(password="right-one"), language=language, secrets=["right-one"])
+        else:
+            done = run(path, with_keytab, language=language)
+        assert done.code == 0 and not done.left, done.text
+        step = done.said.split("[7/8]")[1].split("[8/8]")[0]
+        assert sentence in step and ("KRB_CCACHE" in step) == (kind == "keytab"), step
+
+
+def test_step_7_asks_about_what_it_would_set(home):
+    """It asked about the audit log and the Kerberos ticket in one sentence, also where it would set only one of them:
+    a server that signs in with a password has no ticket. Seen on a cluster, with a password typed."""
+    path = home / "conf/mcp/cloudera-mcp.env"
+
+    def step_7(done) -> str:
+        return done.said.split("[7/8]")[1].split("[8/8]")[0]
+
+    with_password = ["2", "svc_mcp", *TRUST, *BASIC_CALLERS, *SERVICES, "kim", *SERVING, *FILES, *WRITE]
+    for language, question in (("en", f"Keep the audit log in log/, under {home}? [Y/n]"), ("ko", f"감사 로그를 log/에 둘까요 ({home} 아래)? [Y/n]")):
+        shutil.copy(EXAMPLE, path)
+        done = run(path, with_password, Made(password="right-one"), language=language, secrets=["right-one"])
+        assert done.code == 0 and not done.left, done.text
+        assert question in step_7(done) and "Kerberos" not in step_7(done), step_7(done)
+        assert settings_in(path).audit_log == str(home / "log/mcp-audit.jsonl") and not settings_in(path).krb_ccache
+    shutil.copy(EXAMPLE, path)
+    done = run(path, a_site())
+    assert done.code == 0 and f"Keep the audit log in log/ and the server's Kerberos ticket in run/, under {home}? [Y/n]" in step_7(done)
+    # The audit log has its place, the ticket has none: as after a site that had left the ticket out
+    ticket = f"KRB_CCACHE={home / 'run/krb5cc_mcp'}"
+    assert path.read_text().count(ticket) == 1
+    path.write_text(path.read_text().replace(ticket, "# " + ticket))
+    without = path.read_text()
+    for language, question in (("en", f"Keep the server's Kerberos ticket in run/, under {home}? [Y/n]"),
+                               ("ko", f"서버의 Kerberos 티켓을 run/에 둘까요 ({home} 아래)? [Y/n]")):
+        path.write_text(without)
+        assert not settings_in(path).krb_ccache
+        done = run(path, ["2", *[""] * 40], language=language)          # ask again; Enter at every question
+        assert done.code == 0 and question in step_7(done) and f"AUDIT_LOG={home / 'log/mcp-audit.jsonl'}" in step_7(done), done.text
+        assert step_7(done).count("log/") == 1          # in the line that shows where the audit log is, not in the question
+        assert settings_in(path).krb_ccache == str(home / "run/krb5cc_mcp")
+
+
 def test_setup_is_a_word_of_the_same_command(monkeypatch):
     got = []
     monkeypatch.setattr(flow, "main", lambda argv: got.append(argv) or 0)

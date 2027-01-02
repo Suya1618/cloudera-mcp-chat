@@ -193,7 +193,7 @@ venv/bin/cloudera-mcp setup
 `--check`는 서버를 띄우지 않고, 설정에 적힌 서비스마다 응답하는지 물어본 뒤 한 줄씩 알려 줍니다.
 자료는 읽지 않고, 각 서비스에 "지금 누구로 보이는지"만 묻습니다. 하나라도 `FAILED`면 종료 코드가 1입니다.
 설정 자체가 틀렸으면 그 전에 끝나며, 종료 코드는 2이고 `configuration:`으로 시작하는 로그 줄이 나옵니다.
-서버 실행 계정으로 돌리세요(`sudo -u <account> venv/bin/cloudera-mcp --env-file conf/mcp/cloudera-mcp.env --check`). `AUDIT_LOG`가 설정되어 있으면 `--check`도 그 파일을 엽니다. root로 돌리면 아직 없던 파일이 root의 것으로 만들어지고, 서버 계정이 그 파일에 쓰지 못해 서버가 시작하지 않습니다.
+서버 실행 계정으로 돌리세요(`sudo -u <account> venv/bin/cloudera-mcp --env-file conf/mcp/cloudera-mcp.env --check`). 그래야 그 계정이 읽고 쓸 수 있는지까지 확인됩니다. `AUDIT_LOG`가 설정되어 있으면 `--check`는 그 파일에 쓸 수 있는지만 보고, 파일을 만들지 않습니다. 2.1.1까지는 파일을 만들었습니다. root로 돌리면 그 파일이 root의 것이 되어, 서버가 쓰지 못하고 시작하지 않았습니다.
 
 ```
 ok      Kerberos                    ticket for mcpclient@EXAMPLE.COM from /opt/cloudera-mcp-chat/secrets/mcpclient.keytab

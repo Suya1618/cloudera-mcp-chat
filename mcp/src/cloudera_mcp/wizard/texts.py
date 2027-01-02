@@ -95,7 +95,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "again.ask": {"en": "Go through the questions again, with these settings as the defaults", "ko": "지금 값을 기본값으로 질문을 다시 진행합니다"},
 
     "failed.what": {"en": "What would you like to do?", "ko": "어떻게 할까요?"},
-    "failed.again": {"en": "Enter it again", "ko": "다시 입력합니다"},
+    "failed.again": {"en": "Enter the answer again", "ko": "답을 다시 입력합니다"},
     "failed.keep": {"en": "Keep the answer and continue (it is checked again at the end)", "ko": "답을 그대로 두고 넘어갑니다 (끝에 다시 확인)"},
     "failed.skip": {"en": "Do not use this service", "ko": "이 서비스는 쓰지 않습니다"},
     "failed.password": {"en": "Enter the service account's password again", "ko": "서비스 계정의 비밀번호를 다시 입력합니다"},
@@ -278,8 +278,13 @@ TEXTS: dict[str, dict[str, str]] = {
     "files.title": {"en": "Where the server keeps its files", "ko": "서버가 파일을 두는 곳"},
     "files.no_home": {"en": "  The settings file is not in the standard layout (conf/mcp/), so these stay as they are: AUDIT_LOG, KRB_CCACHE.",
                      "ko": "  설정 파일이 표준 배치(conf/mcp/)에 있지 않아 AUDIT_LOG, KRB_CCACHE는 그대로 둡니다."},
+    "files.no_home_log": {"en": "  The settings file is not in the standard layout (conf/mcp/), so AUDIT_LOG stays as it is.",
+                         "ko": "  설정 파일이 표준 배치(conf/mcp/)에 있지 않아 AUDIT_LOG는 그대로 둡니다."},
     "files.standard": {"en": "Keep the audit log in log/ and the server's Kerberos ticket in run/, under {home}?",
                       "ko": "감사 로그는 log/에, 서버의 Kerberos 티켓은 run/에 둘까요 ({home} 아래)?"},
+    "files.standard_log": {"en": "Keep the audit log in log/, under {home}?", "ko": "감사 로그를 log/에 둘까요 ({home} 아래)?"},
+    "files.standard_ticket": {"en": "Keep the server's Kerberos ticket in run/, under {home}?",
+                             "ko": "서버의 Kerberos 티켓을 run/에 둘까요 ({home} 아래)?"},
 
     "write.title": {"en": "Writing the settings", "ko": "설정 쓰기"},
     "write.list": {"en": "  Settings to write:", "ko": "  쓸 설정:"},

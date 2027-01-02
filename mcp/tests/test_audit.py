@@ -1,12 +1,14 @@
 """The record of tool calls and rejected sign-ins, what a client is told about each tool, and switching tools off."""
 import json
 import logging
+import logging.handlers
+import os
 
 import pytest
 from starlette.testclient import TestClient
 
 from cloudera_mcp import server as server_module
-from cloudera_mcp.audit import outcome_of
+from cloudera_mcp.audit import could_be_written, outcome_of
 from cloudera_mcp.settings import Settings
 from cloudera_mcp.errors import QueryRejected, UpstreamError
 
@@ -61,17 +63,22 @@ def test_a_rejected_sign_in_is_recorded_without_the_password(app, caplog):
     assert "wrong-secret-1" not in caplog.text and basic("advisor", "wrong-secret-1") not in caplog.text
 
 
-def serve(monkeypatch, **env):
+def site(monkeypatch, **env) -> Settings:
     for key, value in dict({"CALLER_AUTH": "ldap", "LDAP_URL": "ldaps://ipa:636", "LDAP_USER_DN_PATTERN": "uid={user},cn=users,dc=x",
                             "BACKEND_AUTH": "basic", "BACKEND_USER": "svc", "BACKEND_PASSWORD": "pw", "IMPALA_HOSTS": "impala.example",
                             "RANGER_URL": "https://ranger.example:6182"}, **env).items():
         monkeypatch.setenv(key, value)
+    monkeypatch.delenv("CLOUDERA_MCP_ENV_FILE", raising=False)          # of the shell the tests run in: not this site's file
     impala, http = FakeImpala(), FakeHttp()
     monkeypatch.setattr(server_module, "Impala", lambda settings, kerberos: impala)
     monkeypatch.setattr(server_module, "ClusterHttp", lambda settings, kerberos: http)
     settings = Settings()
     assert settings.check() == []
-    built = server_module.build(settings)
+    return settings
+
+
+def serve(monkeypatch, checking=False, **env):
+    built = server_module.build(site(monkeypatch, **env), checking)
     built.authenticator.ldap._bind = lambda user, password: None
     return TestClient(built.app), built
 
@@ -90,6 +97,95 @@ def test_the_record_goes_to_the_file_when_one_is_named_and_can_leave_out_what_wa
         call(client, "whoami", {}, basic("advisor", "pw-1"))
         assert json.loads(path.read_text())["tool"] == "whoami"       # the file was opened again under its name
     assert Settings().check() == [] and "AUDIT_LOG" in " ".join(dict_check(monkeypatch, tmp_path))
+
+
+def test_a_check_looks_whether_the_audit_log_can_be_written_and_makes_no_file(monkeypatch, tmp_path):
+    """Up to 2.1.1 a check opened the file as the server does, which makes it. Run by root on a server that had
+    written no record yet, it left a file of root's: the server's account could not write to it, and did not start."""
+    audit = logging.getLogger("cloudera_mcp.audit")
+    monkeypatch.setattr(audit, "propagate", audit.propagate)          # as it was, for the tests after this
+    path = tmp_path / "log" / "audit.jsonl"
+    path.parent.mkdir()
+    serve(monkeypatch, checking=True, AUDIT_LOG=str(path))
+    assert list(path.parent.iterdir()) == []                          # nothing left behind
+    path.write_text('{"event": "tool_call"}\n')
+    os.utime(path, ns=(10**18, 10**18))
+    serve(monkeypatch, checking=True, AUDIT_LOG=str(path))
+    assert path.read_text() == '{"event": "tool_call"}\n' and path.stat().st_mtime_ns == 10**18          # one that is there: not touched
+    path.unlink()
+    serve(monkeypatch, AUDIT_LOG=str(path))
+    assert path.read_text() == ""                                    # the server itself makes the file when it starts
+    with pytest.raises(FileNotFoundError):                           # a folder that is not there: what the server gets too
+        could_be_written(str(tmp_path / "no-such-folder" / "audit.jsonl"))
+    assert not (tmp_path / "no-such-folder").exists()
+
+
+def test_the_check_command_leaves_no_audit_log_and_the_logger_of_a_server_in_the_process_as_it_was(monkeypatch, tmp_path):
+    audit = logging.getLogger("cloudera_mcp.audit")
+    monkeypatch.setattr(audit, "propagate", audit.propagate)
+    monkeypatch.setattr(server_module.diagnose, "run", lambda *asked: [])          # no cluster here
+    path, kept = tmp_path / "log" / "audit.jsonl", tmp_path / "kept.jsonl"
+    path.parent.mkdir()
+    site(monkeypatch, AUDIT_LOG=str(path))
+    assert server_module.main(["--check"]) == 0 and list(path.parent.iterdir()) == []
+    assert server_module.main(["--check", "--check-user", "advisor"]) == 0 and list(path.parent.iterdir()) == []
+    # Beside a server in the same process: its records go on to its file
+    client, _ = serve(monkeypatch, AUDIT_LOG=str(kept))
+    monkeypatch.setenv("AUDIT_LOG", str(path))
+    before = (audit.level, audit.propagate, list(audit.handlers))
+    assert server_module.main(["--check"]) == 0 and list(path.parent.iterdir()) == []
+    assert (audit.level, audit.propagate, list(audit.handlers)) == before
+    assert [handler.baseFilename for handler in before[2] if isinstance(handler, logging.handlers.WatchedFileHandler)] == [str(kept)]
+    with client:
+        call(client, "whoami", {}, basic("advisor", "pw-1"))
+    assert json.loads(kept.read_text())["tool"] == "whoami"
+
+
+def test_a_check_follows_the_name_of_the_audit_log_as_the_server_does(monkeypatch, tmp_path):
+    """A link that leads to no file yet: the server makes the file where the link leads, not beside the link."""
+    links, real = tmp_path / "links", tmp_path / "real"
+    for folder in (links, real):
+        folder.mkdir()
+    (links / "audit.jsonl").symlink_to(real / "audit.jsonl")
+    could_be_written(str(links / "audit.jsonl"))
+    assert list(real.iterdir()) == [] and [entry.name for entry in links.iterdir()] == ["audit.jsonl"]
+    (links / "nowhere.jsonl").symlink_to(tmp_path / "no-such-folder" / "audit.jsonl")
+    with pytest.raises(FileNotFoundError):
+        could_be_written(str(links / "nowhere.jsonl"))
+    monkeypatch.chdir(real)          # a name that is not a whole path, and one with a stroke at its end: as the handler reads them
+    could_be_written("audit.jsonl")
+    assert list(real.iterdir()) == []
+    (real / "kept.jsonl").write_text("")
+    could_be_written(str(real / "kept.jsonl") + "/")
+    could_be_written(str(links / "audit.jsonl" / ".." / ".." / "real" / "kept.jsonl"))
+    assert [entry.name for entry in real.iterdir()] == ["kept.jsonl"]
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root writes anywhere")
+def test_a_check_says_an_audit_log_the_server_could_not_write_in_the_servers_words(monkeypatch, tmp_path):
+    audit = logging.getLogger("cloudera_mcp.audit")
+    monkeypatch.setattr(audit, "propagate", audit.propagate)
+
+    def refusal(path, checking) -> str:
+        with pytest.raises(ValueError) as caught:
+            serve(monkeypatch, checking=checking, AUDIT_LOG=str(path))
+        return str(caught.value)
+
+    closed, kept, folder, linked = tmp_path / "closed", tmp_path / "kept", tmp_path / "folder", tmp_path / "linked"
+    for made in (closed, kept, folder / "audit.jsonl", linked):
+        made.mkdir(parents=True)
+    (linked / "audit.jsonl").symlink_to(closed / "audit.jsonl")          # a link in a folder that is open, to one that is not
+    (kept / "audit.jsonl").write_text("")
+    (kept / "audit.jsonl").chmod(0o400)          # a file of another account's, as a check run by root left it
+    closed.chmod(0o500)
+    try:
+        for place, why in ((closed, "Permission denied"), (kept, "Permission denied"), (folder, "Is a directory"), (linked, "Permission denied")):
+            path = place / "audit.jsonl"
+            said = f"AUDIT_LOG: the file cannot be opened for writing ({why}): {path}"
+            assert refusal(path, checking=True) == said and refusal(path, checking=False) == said, place
+        assert list(closed.iterdir()) == []
+    finally:
+        closed.chmod(0o700)
 
 
 def dict_check(monkeypatch, tmp_path) -> list[str]:

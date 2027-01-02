@@ -956,7 +956,8 @@ class Wizard:
         t, values = self.t, self.values
         self.step(7, "files.title")
         if not self.home:      # what the file names was looked at when the run began
-            t.say("files.no_home")
+            # Without Kerberos there is no ticket file: step 1 switched off a KRB_CCACHE line that was left in the file.
+            t.say("files.no_home" if values["BACKEND_AUTH"] == "kerberos" else "files.no_home_log")
             return
         standard = {"AUDIT_LOG": str(self.home / "log" / "mcp-audit.jsonl")}
         if values["BACKEND_AUTH"] == "kerberos":
@@ -968,7 +969,11 @@ class Wizard:
         # Offered wherever one is not set, on a site in use as well: a file does not say whether the site left the place
         # out or was never asked (a sign-in changed to Kerberos in this run, a file filled in by hand), and a server
         # without a place for its ticket does not start under the account the manual describes. Step 8 marks them new.
-        if unset and t.yes("files.standard", True, home=self.home):
+        # The question names what it would set: a server that signs in with a password has no ticket, and a place
+        # the file names already is shown above and not asked about.
+        question = {("AUDIT_LOG", "KRB_CCACHE"): "files.standard", ("AUDIT_LOG",): "files.standard_log",
+                    ("KRB_CCACHE",): "files.standard_ticket"}.get(tuple(unset), "")
+        if unset and t.yes(question, True, home=self.home):
             values.update(unset)
             for place in unset.values():      # what the file named before was looked at when the run began
                 self.room(place, folder=True)

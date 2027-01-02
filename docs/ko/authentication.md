@@ -22,6 +22,7 @@
 - 클라이언트에서 자격증명을 넣는 법은 [클라이언트 연결](clients.md)에 있습니다.
 - 적지 않으면 `CALLER_AUTH`는 `knox`, `BACKEND_AUTH`는 `kerberos`입니다. 방식별 설정(`KNOX_*`, `LDAP_*`, `KRB_*`, `BACKEND_*`)은 [그 밖의 설정](configuration.md#other)에서 설명합니다.
 - `ALLOWED_USERS`를 적으면, 거기 없는 사용자는 로그인한 뒤 HTTP 403을 받습니다.
+- `BACKEND_AUTH=basic`은 Kerberos를 쓰는 클러스터 한 곳에서 돌려 보았습니다. Impala, Ranger, Atlas가 서비스 계정의 비밀번호를 받았습니다. 사용자 대리는 거절되는 것만 확인했습니다. 그 계정에 프록시 사용자 설정이 없었기 때문입니다. 비밀번호로 접속한 계정의 사용자 대리를 Ranger와 Atlas가 받아 주는지는 확인하지 못했습니다. 쓰는 클러스터에서 `--check-user`로 확인하세요.
 
 <a id="oauth"></a>
 

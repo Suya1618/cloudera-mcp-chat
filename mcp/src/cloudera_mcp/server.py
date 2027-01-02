@@ -71,7 +71,7 @@ def build(settings: Settings, checking: bool = False) -> Built:
     site_policies = policies.load(settings.policy_file)
     log.info("result policies: %s", ", ".join(site_policies.names) or "none")
     try:
-        audit = AuditLog(settings)
+        audit = AuditLog(settings, checking)
     except OSError as exc:      # a log folder closed to this account, a folder where the file belongs: said as a setting to put right
         raise ValueError(f"AUDIT_LOG: the file cannot be opened for writing ({exc.strerror or exc}): {settings.audit_log}") from None
     tools = register(mcp, settings, impala, http, site_policies, search, audit).registered

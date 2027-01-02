@@ -12,6 +12,15 @@ What changed in the MCP server (`cloudera-mcp`). The web chat (`cloudera-chat`) 
 
 Which changes raise the first number is in "Naming rules and promises" of [mcp/README.md](mcp/README.md).
 
+## 2.1.2 (not released yet)
+
+Nothing to do when upgrading.
+
+- **`--check` does not make the audit log file.** With `AUDIT_LOG` set, a check opened the file as the server does, which makes a file that is not there yet. Run by root, it left a file of root's: the server's account could not write to it, and the server did not start. A check now looks whether the account that runs it could write the file, and leaves the folder as it found it. If an earlier check left such a file, the server names it when it starts: give the file to the server's account, or remove it if it is empty.
+- **Setup wizard: step 7 does not speak of a Kerberos ticket where the server signs in with a password.** In the standard layout the question asked about the audit log and the ticket together. It now asks about what it would set: the audit log, the ticket, or both. Outside the standard layout the sentence said that `AUDIT_LOG` and `KRB_CCACHE` stay as they are. With a password a `KRB_CCACHE` line left in the file is switched off, and the sentence now names `AUDIT_LOG` only.
+- **Setup wizard: "Enter it again" reads "Enter the answer again".** Among the choices after a check that failed, it stood next to "Enter the service account's password again" and did not say what was entered again.
+- **Setup wizard: the steps that take a password were run against a cluster.** Signing in with a service account's user name and password (`BACKEND_AUTH=basic`) and the sign-in check at the directory were run against the cluster the rest was run against, with a password that is right and with one that is wrong. In 2.1.0 and 2.1.1 they had been run only against a stand-in for a cluster. A sign-in server (`CALLER_AUTH=oauth`) still has been. With a password, acting for a user was seen refused only, as the account had no proxy user settings: whether Ranger and Atlas let an account that signs in with a password act for a user has not been seen. [Authentication](docs/en/authentication.md) says so.
+
 ## 2.1.1 (2027-01-01)
 
 Nothing to do when upgrading.

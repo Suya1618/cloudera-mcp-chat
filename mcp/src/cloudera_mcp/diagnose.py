@@ -3,7 +3,9 @@
 Each line says what was asked and what answered. Without `--check-user` the services are asked as the server's own
 identity, which shows the network, TLS and the server's sign-in. With it they are asked on behalf of that user, which
 also shows that the cluster lets this server act for a user (the delegation a new site most often has not set up).
-Nothing is written anywhere and no data is read: each service is only asked who it takes the caller to be.
+No data is read: each service is only asked who it takes the caller to be. What a check writes is a Kerberos ticket
+of its own, kept apart from the server's. A check that runs to its end removes it; one that is cut short leaves it.
+Without KRB_CCACHE the ticket is in `~/.cloudera-mcp/` of the account that runs the check: that folder is made, and stays.
 """
 from __future__ import annotations
 

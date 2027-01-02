@@ -7,10 +7,12 @@ it they go to the server's own log under the name cloudera_mcp.audit.
 from __future__ import annotations
 
 import datetime
+import errno
 import hashlib
 import json
 import logging
 import logging.handlers
+import os
 import time
 
 from .auth.context import current_client, current_session, current_user
@@ -45,10 +47,30 @@ def outcome_of(error: BaseException | None) -> tuple[str, str]:
     return ("invalid", "") if isinstance(error, (ValueError, TypeError)) else ("error", "")
 
 
+def could_be_written(path: str) -> None:
+    """Raises what opening the file to add to it would raise, and makes no file."""
+    path = os.path.abspath(path)      # the name the handler opens
+    try:
+        os.close(os.open(path, os.O_WRONLY | os.O_APPEND))      # there already: opened as the server opens it, nothing written
+    except FileNotFoundError:
+        folder = os.path.dirname(os.path.realpath(path))      # of a link that leads to no file yet: where its file would be made
+        if not os.path.isdir(folder):
+            raise
+        if not os.access(folder, os.W_OK | os.X_OK):      # the server would make the file here
+            raise PermissionError(errno.EACCES, os.strerror(errno.EACCES), path) from None
+
+
 class AuditLog:
-    def __init__(self, settings):
+    def __init__(self, settings, checking: bool = False):
         self.arguments = settings.audit_log_arguments
         self.log = logging.getLogger("cloudera_mcp.audit")
+        if checking:
+            # A check writes no record, and leaves things as it found them. The file: one made by the account that ran
+            # the check (root) is one the server's account cannot write, and the server does not start then. The
+            # logger: it may be that of a server in this process.
+            if settings.audit_log:
+                could_be_written(settings.audit_log)
+            return
         self.log.setLevel(logging.INFO)
         for handler in [h for h in self.log.handlers if isinstance(h, logging.handlers.WatchedFileHandler)]:
             self.log.removeHandler(handler)   # of an earlier server in this process

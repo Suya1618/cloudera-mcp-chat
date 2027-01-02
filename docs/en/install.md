@@ -193,7 +193,7 @@ keep their defaults: for those, edit the file as [Settings](configuration.md) de
 `--check` does not start the server. It asks every service named in the settings whether it answers, and reports one line for each.
 It reads no data: it only asks each service "who do you see me as". If any line says `FAILED`, the exit code is 1.
 A mistake in the settings themselves ends the run before that, with exit code 2 and a log line that starts with `configuration:`.
-Run it as the account the server runs as (`sudo -u <account> venv/bin/cloudera-mcp --env-file conf/mcp/cloudera-mcp.env --check`). With `AUDIT_LOG` set, `--check` opens that file too. Run by root, it makes a file that is not there yet as root's: the server's account cannot write to it then, and the server does not start.
+Run it as the account the server runs as (`sudo -u <account> venv/bin/cloudera-mcp --env-file conf/mcp/cloudera-mcp.env --check`): only then does it show what that account can read and write. With `AUDIT_LOG` set, `--check` looks whether the file can be written, and does not make it. Up to 2.1.1 it made the file: run by root, the file was root's, and the server, which could not write to it, did not start.
 
 ```
 ok      Kerberos                    ticket for mcpclient@EXAMPLE.COM from /opt/cloudera-mcp-chat/secrets/mcpclient.keytab
