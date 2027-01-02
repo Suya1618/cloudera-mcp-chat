@@ -13,7 +13,7 @@ MCP client ──(the user's token or password)──▶ cloudera-mcp ──(pro
 - **Tools**: 26, all of them read-only: `whoami`, 6 for Impala, 6 for Ranger, 9 for Atlas, 4 for Semantic Search. Each one is in the [tool reference](docs/en/tools.md), with an example.
 - **Signing in**: a Knox token, an LDAP user name and password, or your company's sign-in server (OAuth).
 - **What it needs**: Python 3.11 or later. Beside a cluster, a proxy account (a Kerberos keytab, or a service account).
-- **Status**: version 2.1.1 (2027-01-01). It has been tested against one cluster (CDP 7.3.3). See the [CHANGELOG](CHANGELOG.md).
+- **Status**: version 2.1.2 (2027-01-02). It has been tested against one cluster (CDP 7.3.3). See the [CHANGELOG](CHANGELOG.md).
 - **Language**: the manual is in English and Korean. The sentences the server shows to users (refusals, notices) are Korean by default; see [Result policies](docs/en/policies.md).
 
 ## Quick start
